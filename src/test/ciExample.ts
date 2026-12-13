@@ -20,7 +20,7 @@ import {
 
 /** The check job that always runs, so a run reads *Checked* only once
  * its check jobs are listed. */
-const PACKAGE_CHECKS = 'ci / Package Checks';
+export const PACKAGE_CHECKS = 'ci / Package Checks';
 
 /** The `ci` workflow's check jobs. */
 export const CHECK_JOBS = [
