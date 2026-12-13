@@ -18,11 +18,15 @@ import {
   PRESET_SUMMARY_IDS,
 } from '@/domain/statuses/presetRules';
 
+/** The check job that always runs, so a run reads *Checked* only once
+ * its check jobs are listed. */
+const PACKAGE_CHECKS = 'ci / Package Checks';
+
 /** The `ci` workflow's check jobs. */
 export const CHECK_JOBS = [
   'ci / Detect',
   'ci / Scan',
-  'ci / Package Checks',
+  PACKAGE_CHECKS,
   'ci / Service Checks',
   'ci / Docs',
 ] as const;
@@ -240,7 +244,7 @@ export const ciStatusSet: StatusSet = StatusSetSchema.parse({
             `${CHECK} && @.state != '${S.succeeded}' && @.state != '${S.skipped}'`,
           ),
         ),
-        job(`@.name == 'ci / Package Checks' && @.state == '${S.succeeded}'`),
+        job(`@.name == '${PACKAGE_CHECKS}' && @.state == '${S.succeeded}'`),
       ),
     ),
     status(
