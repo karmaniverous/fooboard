@@ -66,7 +66,7 @@ const GITHUB_STATE: Translation[] = [
 ];
 
 /** Where a raw GitHub job's steps are (0.4.0, Decision 114). */
-export const GITHUB_STEPS_PATH = '$.steps[*]';
+const GITHUB_STEPS_PATH = '$.steps[*]';
 
 const github = builtin({
   id: DEFAULT_SOURCE_RULE_IDS.github,

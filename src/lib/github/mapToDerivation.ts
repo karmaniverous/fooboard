@@ -75,16 +75,12 @@ export function mapWorkflowRun(run: WorkflowRun): GithubWorkflowRun {
 }
 
 /** The anchor GitHub's job page gives step `number` (its first line). */
-export const stepAnchor = (number: number): string =>
-  `#step:${String(number)}:1`;
+const stepAnchor = (number: number): string => `#step:${String(number)}:1`;
 
 /** Map one REST step of the job at `jobUrl` (Decision 123): its status
  * and conclusion as a job's, and its URL the job's anchored to it, or
  * empty when the job has none (Decision 129.4). */
-export function mapWorkflowStep(
-  step: Step,
-  jobUrl: string,
-): GithubWorkflowStep {
+function mapWorkflowStep(step: Step, jobUrl: string): GithubWorkflowStep {
   return {
     name: step.name,
     number: step.number,
