@@ -152,8 +152,12 @@ export function computeGroup(
     appKey(plan.app),
   );
   const hints = fullReadHints(served, cells);
-  // States reading the same jobs share their (memoized) problems.
-  const keyProblems = [...new Set(states.flatMap((s) => s.app.keyProblems))];
+  // A job read by several windows counts its problems once.
+  const keyProblems = [
+    ...new Map(
+      states.flatMap((s) => s.app.jobProblems).map((j) => [j.job, j.problems]),
+    ).values(),
+  ].flat();
   return {
     unmapped,
     mapped: [],

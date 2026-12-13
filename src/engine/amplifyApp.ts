@@ -50,7 +50,9 @@ export interface AppState {
   failure?: FailureOutcome;
   /** The kept records of every branch whose jobs landed. */
   records: RecordDoc[];
-  keyProblems: KeyProblem[];
+  /** Each read job's translation problems, by `jobKey`, so a group
+   * reading the app in several windows counts a job once. */
+  jobProblems: JobProblems[];
   /** The branch list's entries, for the branch rule's sample. */
   branches: JSONValue[];
   /** Some branch's read came back full (window hints for cells whose
@@ -65,9 +67,21 @@ export interface AppState {
   updatedAt: number;
 }
 
+/** One job's translation problems. */
+interface JobProblems {
+  /** The job's identity in its app: `jobKey`. */
+  job: string;
+  problems: KeyProblem[];
+}
+
+/** A job's identity in its app: the branch Amplify read (job ids count
+ * per branch) and its id. */
+const jobKey = (branch: string, job: JobSummary): string =>
+  JSON.stringify([branch, job.jobId ?? '']);
+
 interface Translated {
   records: RecordDoc[];
-  keyProblems: KeyProblem[];
+  jobProblems: JobProblems[];
 }
 
 const memo = new WeakMap<
@@ -85,14 +99,17 @@ function translated(
   const hit = memo.get(jobs);
   if (hit?.source === source) return hit.out;
   const tag = { region: app.region, appId: app.appId };
-  const all = jobs.map((job) =>
-    amplifyTranslate({ source: tag, branch, job }, source),
-  );
+  const all = jobs.map((job) => ({
+    job,
+    translation: amplifyTranslate({ source: tag, branch, job }, source),
+  }));
   const out = {
     records: all
-      .map((t) => t.record)
+      .map(({ translation }) => translation.record)
       .filter((r) => evaluateRule(source.keep, r)),
-    keyProblems: all.flatMap((t) => t.problems),
+    jobProblems: all.flatMap(({ job, translation: { problems } }) =>
+      problems.length > 0 ? [{ job: jobKey(branch, job), problems }] : [],
+    ),
   };
   memo.set(jobs, { source, out });
   return out;
@@ -183,7 +200,7 @@ function buildState(
     credentialId,
     requests: [branchesRequest],
     records: [],
-    keyProblems: [],
+    jobProblems: [],
     branches: [],
     full: false,
     readBranches: [],
@@ -205,7 +222,7 @@ function buildState(
     }
     const found = translated(app, branch, read.data.data, source);
     state.records.push(...found.records);
-    state.keyProblems.push(...found.keyProblems);
+    state.jobProblems.push(...found.jobProblems);
     const full = read.data.data.length >= max;
     state.readBranches.push({ name: branch, full });
     state.full ||= full;
