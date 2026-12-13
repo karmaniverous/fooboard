@@ -108,6 +108,12 @@ const inputsOf = (snapshots: readonly Snapshot<unknown>[]): Inputs =>
 const sameInputs = (a: Inputs, b: Inputs) =>
   a.length === b.length && a.every((x, i) => x === b[i]);
 
+/** The most app states kept per source rule, least recently used
+ * dropped first: room for every app of a large board read several ways,
+ * while each branch rule or *Jobs per branch* tried in the editor doesn't
+ * keep its records for the life of the tab. */
+export const MAX_CACHED_APP_STATES = 100;
+
 /** Per source rule, the latest state per app and reading. */
 const states = new WeakMap<
   AmplifySource,
@@ -148,9 +154,17 @@ export function appState(
   states.set(source, cache);
   const key = JSON.stringify([appKey(app), amplifyReadingKey(reading)]);
   const hit = cache.get(key);
-  if (hit && sameInputs(hit.inputs, inputs)) return hit.out;
-  const out = buildState(app, source, max, list, reads);
-  cache.set(key, { inputs, out });
+  // Most recently used last: a hit or a rebuild moves to the end.
+  cache.delete(key);
+  const out =
+    hit && sameInputs(hit.inputs, inputs)
+      ? hit.out
+      : buildState(app, source, max, list, reads);
+  cache.set(key, hit?.out === out ? hit : { inputs, out });
+  for (const old of cache.keys()) {
+    if (cache.size <= MAX_CACHED_APP_STATES) break;
+    cache.delete(old);
+  }
   return out;
 }
 

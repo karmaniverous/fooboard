@@ -5,7 +5,8 @@
  * structure, not identity; rows with different settings get one state
  * each, read with their own *Jobs per branch* and branch rule; and an
  * edited source rule or a newly landed page never serves a stale state;
- * and a failed jobs read fails the state.
+ * a failed jobs read fails the state; and the cache forgets the least
+ * recently used readings past its limit.
  *
  * @module
  */
@@ -24,7 +25,7 @@ import { amplifyKey } from '@/query/keys';
 import { AWS } from '@/test/amplifyRows';
 import { fetched } from '@/test/fakeReaders';
 
-import { appState } from './amplifyApp';
+import { appState, MAX_CACHED_APP_STATES } from './amplifyApp';
 
 const [APP] = MEASURE_AMPLIFY_APPS['marketing-site'];
 const app = { credentialId: AWS, ...APP };
@@ -125,5 +126,20 @@ describe('the Amplify app-state cache', () => {
       })
       .catch(() => undefined);
     expect(appState(client, app, source, reading(20)).failure).toBeDefined();
+  });
+
+  it('forgets the least recently used readings past its limit', () => {
+    const client = seeded(20);
+    const first = appState(client, app, source, reading(20));
+    for (let i = 0; i < MAX_CACHED_APP_STATES; i += 1)
+      appState(client, app, source, {
+        jobsPerBranch: 20,
+        branchRule: all(is('$.branchName', `other-${String(i)}`)),
+      });
+    expect(appState(client, app, source, reading(20))).not.toBe(first);
+    // A reading used recently stays.
+    const kept = appState(client, app, source, reading(5));
+    appState(client, app, source, reading(20, true));
+    expect(appState(client, app, source, reading(5))).toBe(kept);
   });
 });
