@@ -330,7 +330,7 @@ Version 6 moved every default credential, status set choice, item rule and row t
 
 Version 7 gave each dashboard an empty list of [dismissed unmapped runs](#unmapped-runs).
 
-Version 9 moved what a row reads out of the source rule into the [settings](#settings): the chosen custom source rule's _Runs per repo_, _Skip pull-request runs_, _Jobs per branch_ and branch rule, where they differ from the defaults, became the dashboard's settings, and every custom rule lost them. A custom rule that then equals the built-in it was copied from (as 0.3.1 shipped it) is dropped, and the board uses the built-in, so it gains the built-in's later fixes and keys; a rule customised otherwise is kept.
+Version 9 moved what a row reads out of the source rule into the [settings](#settings): the chosen custom source rule's _Runs per repo_, _Skip pull-request runs_, _Jobs per branch_ and branch rule, where they differ from the defaults, became the dashboard's settings, and every custom rule lost them. A custom rule that then equals the built-in as fooboard 0.3.1 shipped it is dropped; if the dashboard used that rule, it uses the built-in instead, and so gains the built-in's later fixes and keys. A rule customised otherwise is kept. A source rule that still says what to read is refused, saying why.
 
 A board from a newer release asks you to reload. Boards saved by early development builds (before version 4) can't be opened. Saved boards that can't be read, from any version, are reported and left unchanged: fooboard never saves over them.
 
