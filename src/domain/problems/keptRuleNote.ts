@@ -9,20 +9,18 @@
  */
 import type { Dashboard } from '@/domain/config/dashboard';
 import { type Provider, PROVIDER_LABELS } from '@/domain/config/providers';
-import { isBuiltinSourceId } from '@/domain/model/builtinSources';
 import { missingBuiltinKeys } from '@/domain/model/missingKeys';
 import { sourceRuleFor } from '@/domain/model/sources';
 
 import { note, type Problem } from './problem';
 
-/** The note on `provider`'s chosen source rule, if it is a custom one
- * lacking built-in keys. */
+/** The note on `provider`'s chosen source rule, if it lacks built-in
+ * keys (only a custom one can: the built-in lacks none of its own). */
 export function keptRuleNote(
   d: Dashboard,
   provider: Provider,
 ): Problem | undefined {
   const rule = sourceRuleFor(d, provider);
-  if (isBuiltinSourceId(rule.id)) return undefined;
   const missing = missingBuiltinKeys(rule);
   if (missing.length === 0) return undefined;
   const label = PROVIDER_LABELS[provider];

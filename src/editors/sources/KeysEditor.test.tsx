@@ -141,6 +141,14 @@ describe('ItemKeysEditor', () => {
     ]);
   });
 
+  it("edits a translated item key's translations", () => {
+    const onChange = renderItemKeys([{ name: 'state', translations: [] }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Add translation' }));
+    expect(onChange).toHaveBeenLastCalledWith([
+      { name: 'state', translations: [give('')] },
+    ]);
+  });
+
   it('switches a nested key back to translated', () => {
     const onChange = renderItemKeys([STEPS_KEY]);
     choose(screen.getByLabelText('steps kind'), 'Translated');

@@ -167,8 +167,9 @@ export function ItemKeysEditor({
             label={`${key.name} kind`}
             value={isNestedKey(key) ? 'nested' : 'translated'}
             options={KINDS}
-            onValueChange={(kind) => {
-              if ((kind === 'nested') !== isNestedKey(key)) set(switched(key));
+            // A Choice reports only a change of kind.
+            onValueChange={() => {
+              set(switched(key));
             }}
           />
           {isNestedKey(key) ? (
