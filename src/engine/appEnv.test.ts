@@ -7,7 +7,9 @@
  * at rest; and a budget read with an old secret that lands after the
  * secret changed doesn't bring the old battery or back-off back
  * (fooboard#24). A removal is written to the cache at once, not at the
- * next throttled write (spec 0.2.0 §3.C, #33).
+ * next throttled write (spec 0.2.0 §3.C, #33). A copy written before
+ * jobs carried their steps (D1's buster) is not restored (Decision
+ * 132.4).
  *
  * @module
  */
@@ -15,8 +17,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deleteWithSecrets } from '@/credentials/credentialOps';
 import { measureBoard } from '@/demo/scenarios/measure';
+import { CURRENT_SCHEMA_VERSION } from '@/domain/config/root';
 import { isOverPollingShare } from '@/lib/github';
-import { PERSIST_THROTTLE_MS } from '@/persist/persistence';
+import { CACHE_KEY, PERSIST_THROTTLE_MS } from '@/persist/persistence';
 import { githubKey } from '@/query/keys';
 import { fetched } from '@/test/fakeReaders';
 import {
@@ -66,6 +69,30 @@ describe('appQueryEnv persistence', () => {
     expect(env.client.getQueryData(runsKey('kept'))).toBeUndefined();
     await atOnce();
     expect(storedCredentials(shared.idb.entries)).toEqual([]);
+  });
+
+  it('restores its own copy, but not one written before jobs carried steps', async () => {
+    const { shared, stores, env, written } = await persistingTab();
+    stores.credentials.set('kept', github('a'), true);
+    seedRuns(env, 'kept');
+    await written();
+    const restored = async () => {
+      const again = appQueryEnv(openTab(shared));
+      await again.restored;
+      return again.client.getQueryData(runsKey('kept'));
+    };
+    expect(await restored()).toBeDefined();
+    const text = shared.idb.entries.get(CACHE_KEY) ?? '';
+    const before = `${__APP_VERSION__}+${String(CURRENT_SCHEMA_VERSION)}`;
+    const stored: unknown = JSON.parse(text);
+    shared.idb.entries.set(
+      CACHE_KEY,
+      JSON.stringify({
+        ...(typeof stored === 'object' ? stored : {}),
+        buster: before,
+      }),
+    );
+    expect(await restored()).toBeUndefined();
   });
 
   it('keeps an unobserved query a day, not five minutes', async () => {
