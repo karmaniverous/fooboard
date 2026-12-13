@@ -176,8 +176,13 @@ describe('the ci example', () => {
       I.deployFailed,
     ],
     [
-      'Deploy Failed: a Post step failed before any test step started',
+      'Deploy Failed: a deploy step failed while the job runs',
       [...checks(), deploy(R, OK, OK, FAIL)],
+      I.deployFailed,
+    ],
+    [
+      'Deploy Failed: a Post step failed with every test step skipped, while the job runs',
+      [...checks(), deploy(R, ...DEPLOYED, SKIP, SKIP, SKIP, FAIL, R)],
       I.deployFailed,
     ],
     [
