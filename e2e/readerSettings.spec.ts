@@ -72,6 +72,8 @@ test("a row group's popup offers the reader settings; a stage's and a cell's don
   for (const field of READER_FIELDS)
     await expect(stage.getByText(field, { exact: true })).toHaveCount(0);
   await page.keyboard.press('Escape');
+  // The popup closes before the cell's comma can open another.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const cell = firstCell(page);
   await cell.focus();
