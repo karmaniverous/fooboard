@@ -12,7 +12,7 @@ import type { Commit } from './history';
 import { hash32 } from './random';
 import { jobAt, runAt, type SimRun } from './runs';
 import type { Repo } from './scenario';
-import { defaultSteps, stepBodies } from './steps';
+import { stepBodies } from './steps';
 
 /** GitHub's web host, for `html_url`s. */
 const GITHUB_WEB = 'https://github.com';
@@ -100,7 +100,7 @@ export function jobBodies(
   t: number,
   at: (ms: number) => number,
 ): Record<string, unknown>[] {
-  return run.jobs.map((job, i) => {
+  return run.jobs.map((job) => {
     const state = jobAt(job, t);
     const started = state.status !== 'queued';
     return {
@@ -118,12 +118,7 @@ export function jobBodies(
       completed_at:
         state.status === 'completed' ? githubTime(at(job.endAt)) : null,
       html_url: `${GITHUB_WEB}/${repo.fullName}/actions/runs/${String(run.id)}/job/${String(job.id)}`,
-      steps: stepBodies(
-        job,
-        run.workflow.jobs[i]?.steps ?? defaultSteps(job.name),
-        t,
-        (ms) => githubTime(at(ms)),
-      ),
+      steps: stepBodies(job, t, (ms) => githubTime(at(ms))),
     };
   });
 }

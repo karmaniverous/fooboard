@@ -18,9 +18,9 @@ interface Span {
   conclusion: 'success' | 'failure' | 'cancelled';
 }
 
-/** The steps a job runs when its workflow names none: GitHub's set-up
- * and completion steps around one work step. */
-export const defaultSteps = (job: string): string[] => [
+/** The steps a simulated job runs: GitHub's set-up and completion steps
+ * around one work step. */
+export const stepNames = (job: string): string[] => [
   'Set up job',
   `Run ${job}`,
   'Complete job',
@@ -45,13 +45,13 @@ function spans(
   }));
 }
 
-/** `job`'s steps (named `names`) as the jobs response lists them at `t`;
- * `time` writes a simulated time as GitHub does. */
+/** `job`'s steps as the jobs response lists them at `t`; `time` writes a
+ * simulated time as GitHub does. */
 export function stepBodies(
   job: SimJob,
-  names: readonly string[],
   t: number,
   time: (ms: number) => string,
+  names: readonly string[] = stepNames(job.name),
 ): Record<string, unknown>[] {
   const { startAt } = job;
   if (startAt === null || t < startAt) return [];

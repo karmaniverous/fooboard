@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { SimJob } from './runs';
-import { defaultSteps, stepBodies } from './steps';
+import { stepBodies, stepNames } from './steps';
 
 const time = (ms: number) => String(ms);
 const job = (
@@ -24,12 +24,12 @@ const job = (
 });
 const NAMES = ['Set up job', 'Deploy', 'Test', 'Complete job'];
 const states = (j: SimJob, t: number, names = NAMES) =>
-  stepBodies(j, names, t, time).map((s) => [s.name, s.status, s.conclusion]);
+  stepBodies(j, t, time, names).map((s) => [s.name, s.status, s.conclusion]);
 
 describe('stepBodies', () => {
   it('lists none before a job starts, or for one that never does', () => {
-    expect(stepBodies(job('success', 100), NAMES, 50, time)).toEqual([]);
-    expect(stepBodies(job('skipped', null), NAMES, 500, time)).toEqual([]);
+    expect(stepBodies(job('success', 100), 50, time, NAMES)).toEqual([]);
+    expect(stepBodies(job('skipped', null), 500, time, NAMES)).toEqual([]);
   });
 
   it('runs the steps in order through the job', () => {
@@ -39,12 +39,12 @@ describe('stepBodies', () => {
       ['Test', 'queued', null],
       ['Complete job', 'queued', null],
     ]);
-    expect(stepBodies(job('success'), NAMES, 150, time)[0]).toMatchObject({
+    expect(stepBodies(job('success'), 150, time, NAMES)[0]).toMatchObject({
       number: 1,
       started_at: '0',
       completed_at: '100',
     });
-    expect(stepBodies(job('success'), NAMES, 150, time)[2]).toMatchObject({
+    expect(stepBodies(job('success'), 150, time, NAMES)[2]).toMatchObject({
       started_at: null,
       completed_at: null,
     });
@@ -81,8 +81,8 @@ describe('stepBodies', () => {
     ]);
   });
 
-  it('gives a job without named steps set-up, work and completion steps', () => {
-    expect(defaultSteps('deploy')).toEqual([
+  it('gives a job set-up, work and completion steps by default', () => {
+    expect(stepNames('deploy')).toEqual([
       'Set up job',
       'Run deploy',
       'Complete job',
