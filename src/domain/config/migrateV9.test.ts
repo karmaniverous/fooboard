@@ -18,6 +18,8 @@
 import { omit } from 'radash';
 import { describe, expect, it } from 'vitest';
 
+import { READER_MOVED } from '@/domain/model/sourceRule';
+
 import v8Board from './fixtures/v8-board.json';
 import v8Rules from './fixtures/v8-source-rules.json';
 import v9Board from './fixtures/v9-board.json';
@@ -166,6 +168,24 @@ describe('toV9', () => {
     expect(() => migrate(bad)).toThrow();
     const list = { schemaVersion: 8, dashboards: 'none' };
     expect(toV9(list)).toBe(list);
+  });
+
+  it("refuses a v8 rule whose reader v8 couldn't read, saying why", () => {
+    const [platform] = v8Rules.dashboards;
+    const [rule] = platform.customSourceRules;
+    const bad = {
+      schemaVersion: 8,
+      dashboards: [
+        {
+          ...platform,
+          customSourceRules: [
+            { ...rule, reader: { ...rule.reader, runs: 600 } },
+          ],
+        },
+      ],
+    };
+    expect(toV9(bad)).toEqual(bad);
+    expect(() => migrate(bad)).toThrow(READER_MOVED);
   });
 
   it('migrates the stored v8 rules to a valid current configuration', () => {

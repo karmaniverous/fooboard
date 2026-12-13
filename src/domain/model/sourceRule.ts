@@ -30,6 +30,10 @@ const KeySchema = z.object({
 });
 export type KeyDef = z.infer<typeof KeySchema>;
 
+/** Why a source rule may not say what to read since data model v9. */
+export const READER_MOVED =
+  'reader options are settings since data model v9 (runsPerRepo, skipPullRequests, jobsPerBranch, branchRule)';
+
 const base = {
   id: z.string().min(1),
   name: z.string().min(1),
@@ -42,6 +46,10 @@ const base = {
   keep: RuleSchema.default(always),
   /** The key that orders records, newest last. */
   order: z.string().min(1),
+  /** Gone in data model v9: refused, not dropped, so a share or store
+   * still carrying one (an assistant's, or a v8 rule the migration
+   * couldn't read) says why instead of losing it unnoticed. */
+  reader: z.never({ error: READER_MOVED }).optional(),
 };
 
 export const SourceRuleSchema = z.discriminatedUnion('provider', [

@@ -4,13 +4,15 @@
  * and a v8 share link holding a VeteranCrowd-shaped dashboard (its GitHub
  * source rule the 0.3.1 built-in plus 200 runs, a synthetic copy) both
  * read as that dashboard on the built-in source rule with *Runs per repo*
- * 200, its custom rule dropped.
+ * 200, its custom rule dropped; and the same share marked v9, its rule
+ * still saying what to read, is refused with the reason.
  *
  * @module
  */
 import { describe, expect, it } from 'vitest';
 
 import v8Rules from '@/domain/config/fixtures/v8-source-rules.json';
+import { READER_MOVED } from '@/domain/model/sourceRule';
 import { windowAt } from '@/test/linkWindow';
 
 import { readShare, SHARE_FORMAT, SHARE_FORMAT_VERSION } from './envelope';
@@ -21,13 +23,14 @@ import { toBase64Url } from './secrets';
 const [platform] = v8Rules.dashboards;
 
 /** A share made by fooboard 0.3.x: data model v8. */
-const v8Share = JSON.stringify({
+const v8Envelope = {
   format: SHARE_FORMAT,
   formatVersion: SHARE_FORMAT_VERSION,
   schemaVersion: 8,
   dashboards: [platform],
   credentials: null,
-});
+};
+const v8Share = JSON.stringify(v8Envelope);
 
 /** What the share's dashboard is read as: its GitHub source rule, its
  * own source rules and its *Runs per repo*. */
@@ -57,5 +60,11 @@ describe('a v8 share', () => {
     );
     if (!taken) throw new Error('no link taken');
     expect(readAs(readLink(taken))).toEqual(MIGRATED);
+  });
+
+  it('is refused at v9 while a source rule still says what to read', () => {
+    const read = readShare(JSON.stringify({ ...v8Envelope, schemaVersion: 9 }));
+    expect(read.ok).toBe(false);
+    expect(JSON.stringify(read)).toContain(READER_MOVED);
   });
 });
