@@ -128,18 +128,24 @@ describe('the Amplify app-state cache', () => {
     expect(appState(client, app, source, reading(20)).failure).toBeDefined();
   });
 
-  it('forgets the least recently used readings past its limit', () => {
+  it('keeps exactly its limit of states, forgetting the least recently used', () => {
     const client = seeded(20);
+    const other = (i: number): AmplifyReading => ({
+      jobsPerBranch: 20,
+      branchRule: all(is('$.branchName', `other-${String(i)}`)),
+    });
     const first = appState(client, app, source, reading(20));
-    for (let i = 0; i < MAX_CACHED_APP_STATES; i += 1)
-      appState(client, app, source, {
-        jobsPerBranch: 20,
-        branchRule: all(is('$.branchName', `other-${String(i)}`)),
-      });
-    expect(appState(client, app, source, reading(20))).not.toBe(first);
-    // A reading used recently stays.
-    const kept = appState(client, app, source, reading(5));
+    // Fill the cache: first, then the others 0 … limit - 2.
+    const others = Array.from({ length: MAX_CACHED_APP_STATES - 1 }, (_, i) =>
+      appState(client, app, source, other(i)),
+    );
+    // Using first makes it the most recent, so two more readings evict
+    // others 0 and 1, the least recently used, and nothing else.
+    expect(appState(client, app, source, reading(20))).toBe(first);
+    appState(client, app, source, reading(5));
     appState(client, app, source, reading(20, true));
-    expect(appState(client, app, source, reading(5))).toBe(kept);
+    expect(appState(client, app, source, reading(20))).toBe(first);
+    expect(appState(client, app, source, other(2))).toBe(others[2]);
+    expect(appState(client, app, source, other(0))).not.toBe(others[0]);
   });
 });

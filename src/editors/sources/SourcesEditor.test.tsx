@@ -107,9 +107,20 @@ describe('SourcesEditor', () => {
       { rowId: 'api', stageId: 'prod' },
       { provider: 'github', runsPerRepo: 100 },
     );
+    const withRow = DashboardSchema.parse({
+      ...start,
+      rows: [
+        {
+          type: 'github',
+          id: 'api',
+          repo: 'acme/api',
+          displayName: 'Api Core',
+        },
+      ],
+    });
     render(
       <SourcesEditor
-        dashboard={start}
+        dashboard={withRow}
         onChange={vi.fn()}
         hints={[hint]}
         onOpen={onOpen}
@@ -133,7 +144,10 @@ describe('SourcesEditor', () => {
     const list = screen.getByRole('list', { name: 'Source problems' });
     expect(within(list).getByText(hint.message)).toBeVisible();
     fireEvent.click(
-      within(list).getByRole('button', { name: "Open row api's settings" }),
+      // The level is lowercased; the row's name keeps its capitals.
+      within(list).getByRole('button', {
+        name: "Open row Api Core's settings",
+      }),
     );
     expect(onOpen).toHaveBeenLastCalledWith(hint.target);
   });
