@@ -151,6 +151,16 @@ describe('the ci example', () => {
       I.cancelled,
     ],
     [
+      'Testing, not Deployed, after a cancel between two test steps, while post steps run',
+      [...checks(), deploy(R, ...DEPLOYED, OK, SKIP, SKIP, R)],
+      I.testing,
+    ],
+    [
+      'Cancelled once that job ends',
+      [...checks(), deploy(CANCEL, ...DEPLOYED, OK, SKIP, SKIP, OK, OK)],
+      I.cancelled,
+    ],
+    [
       'Checked only once Package Checks succeeded: other checks listed first',
       [job('ci / Detect', OK)],
       I.queued,

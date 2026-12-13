@@ -320,7 +320,7 @@ A **rule** is one or more checks joined by **AND** (default) or **OR**. Null cou
 | Cancelled      | `#475569`           | Cancelled | a check job or `ci / Deploy` cancelled (a timeout included), any step of `D` cancelled, or `Superseded check` failed |
 | Deploy Failed  | `#cc3336`           | Failing   | `ci / Deploy` or any of its steps failed, and no test step started                                                   |
 | Tests Failed   | `#e97871`           | Failing   | `ci / Deploy` or any of its steps failed after a test step started                                                   |
-| Testing        | `#18692e`           | Running   | a test step started, and `Test` is absent, queued or running                                                         |
+| Testing        | `#18692e`           | Running   | a test step started, and `Test` is absent, queued or running, or skipped while `ci / Deploy` still runs              |
 | Deploying      | `#026565`           | Running   | `ci / Deploy` running, and `Post-deploy` not yet succeeded                                                           |
 | Checking       | `#29579a`           | Running   | a check job queued or running                                                                                        |
 | Tested         | `#479b57`           | OK        | `Test` succeeded                                                                                                     |
@@ -333,7 +333,7 @@ A **rule** is one or more checks joined by **AND** (default) or **OR**. Null cou
 For example, _Deploy Failed_ is two **exists** checks joined by AND: `$.items[?@.name == 'ci / Deploy' && (@.state == 'failed' || @.steps[?@.state == 'failed'])]`, and, with **NOT**, `D.steps[?(@.name == 'AWS environment (deploy role)' || @.name == 'Await service' || @.name == 'Test') && (@.state == 'running' || @.state == 'succeeded' || @.state == 'failed' || @.state == 'cancelled')]` (with `D` written out).
 
 - A running run reads _Checking_, _Checked_ (while `ci / Deploy` is queued), _Deploying_, _Deployed_, _Testing_, then _Tested_, never back while the job runs; with no AWS account, the `Deploy` step is skipped and the run reads _Deploying_ until the job ends, then _Deploy Skipped_.
-- Testing a cancelled step matters: after a cancel or a timeout the job keeps running while its post steps clean up, and the cell reads _Cancelled_ then, not _Deployed_ or _Tests Skipped_. A cancel between `Post-deploy` and the next step skips the rest without cancelling a step: the cell stays _Deployed_ until the job ends, then reads _Cancelled_.
+- Testing a cancelled step matters: after a cancel or a timeout the job keeps running while its post steps clean up, and the cell reads _Cancelled_ then, not _Deployed_ or _Tests Skipped_. A cancel between two steps skips the rest without cancelling a step: between `Post-deploy` and the first test step the cell stays _Deployed_, and between two test steps it stays _Testing_, until the job ends; then it reads _Cancelled_.
 - `Superseded check` fails on purpose when a newer run supersedes a re-run, and also when its lookup of the branch head fails, which reads the same: _Cancelled_.
 - A failed `Post …` cleanup step reads _Tests Failed_ (or _Deploy Failed_ before any test step) as soon as it fails, even after `Test` succeeded: the job did fail.
 - A job outside the phases, such as `ci / Publish Docs`, changes no status. `Await service` may be skipped (the caller sets no `ready-path`); the rules accept it.

@@ -171,15 +171,15 @@ export const ciStatusSet: StatusSet = StatusSetSchema.parse({
       'Testing',
       '#18692e',
       SUMMARY.running,
+      // `Test` absent, queued or running; or skipped while the job still
+      // runs (a cancel between test steps skips the rest, Jason's
+      // decision on PR #91).
       all(
         testStarted,
+        not(stepIs(DEPLOY_STEPS.test, S.succeeded, S.failed, S.cancelled)),
         not(
-          stepIs(
-            DEPLOY_STEPS.test,
-            S.succeeded,
-            S.failed,
-            S.cancelled,
-            S.skipped,
+          job(
+            `${DEPLOY} && @.state != '${S.running}' && @.steps[?@.name == '${DEPLOY_STEPS.test}' && @.state == '${S.skipped}']`,
           ),
         ),
       ),

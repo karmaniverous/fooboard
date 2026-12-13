@@ -96,7 +96,7 @@ A worked set, for a reusable `ci` workflow whose check jobs (`ci / Detect`, `ci 
 2. _Cancelled_ `#475569`, cancelled: a check job or `ci / Deploy` cancelled (a timeout too), a step of `ci / Deploy` cancelled, or its `Superseded check` failed (a superseded re-run fails there on purpose, and so does a failed lookup of the branch head).
 3. _Deploy Failed_ `#cc3336`, failing: `ci / Deploy` or a step of it failed, and no test step has started (running, succeeded, failed or cancelled).
 4. _Tests Failed_ `#e97871`, failing: the same, after a test step started (a failed `Post …` step after `Test` succeeded reads here at once).
-5. _Testing_ `#18692e`, running: a test step started, and `Test` is absent, queued or running.
+5. _Testing_ `#18692e`, running: a test step started, and `Test` is absent, queued or running, or skipped while `ci / Deploy` still runs (a cancel between test steps skips the rest without cancelling a step).
 6. _Deploying_ `#026565`, running: `ci / Deploy` running and `Post-deploy` not yet succeeded.
 7. _Checking_ `#29579a`, running: a check job queued or running.
 8. _Tested_ `#479b57`, ok: `Test` succeeded.
