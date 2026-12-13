@@ -156,6 +156,11 @@ describe('the ci example', () => {
       I.testing,
     ],
     [
+      'Tests Skipped, not Testing, once a job with a test step started ends with Test skipped',
+      [...checks(), deploy(OK, ...DEPLOYED, OK, OK, SKIP, OK, OK)],
+      I.testsSkipped,
+    ],
+    [
       'Cancelled once that job ends',
       [...checks(), deploy(CANCEL, ...DEPLOYED, OK, SKIP, SKIP, OK, OK)],
       I.cancelled,
