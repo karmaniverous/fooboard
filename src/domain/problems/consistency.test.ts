@@ -56,6 +56,18 @@ describe('siteProblems over steps', () => {
     ).toEqual([]);
   });
 
+  it("reads `$` in an item rule's filter as the job, not the record", () => {
+    expect(
+      siteProblems(statusSite('$.steps[?@.name == $.name]', 'item'), github),
+    ).toEqual([]);
+    expect(
+      siteProblems(
+        statusSite('$.steps[?@.name == $.workflow]', 'item'),
+        github,
+      ).map((p) => p.message),
+    ).toEqual(['status Deployed: GitHub gives no item key workflow']);
+  });
+
   it('reports an unknown step key', () => {
     const problems = siteProblems(
       statusSite("$.items[*].steps[?@.status == 'failure']"),

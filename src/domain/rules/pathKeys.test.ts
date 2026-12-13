@@ -86,9 +86,10 @@ describe('pathRefs', () => {
       [r('items'), i('steps'), n('steps.state')],
     ],
     [
+      // In an item rule `$` is the item, inside a filter too.
       '$.steps[?@.name == $.name].state',
       'item',
-      [i('steps'), n('steps.name'), r('name'), n('steps.state')],
+      [i('steps'), n('steps.name'), i('name'), n('steps.state')],
     ],
     ['$.steps[*].state', 'item', [i('steps'), n('steps.state')]],
   ] as const)('%s (%s) names nested keys', (path, scope, expected) => {

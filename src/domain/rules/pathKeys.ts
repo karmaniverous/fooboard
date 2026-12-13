@@ -3,8 +3,9 @@
  * form segment by segment, filters included: `$.state` names record key
  * `state`; `$.items[?search(@.name, 'x')].state` names item keys `name`
  * and `state` (relative paths in a filter are item paths; absolute ones
- * record paths). An item key the caller names as nested (a job's `steps`)
- * holds a list whose elements have keys of their own:
+ * start at `$`, the record, or the item in an item rule). An item key
+ * the caller names as nested (a job's `steps`) holds a list whose
+ * elements have keys of their own:
  * `$.items[*].steps[?@.state == 'failed']` names nested key `steps.state`.
  * A path that goes on inside a key (`$.state.x`) says so,
  * for the caller to judge against how the key is made. What can't be
@@ -94,11 +95,7 @@ function queries(node: unknown): { relative: boolean; segments: unknown[] }[] {
 
 /** The scope inside list key `head` at `at`: a record's items, or an
  * item's nested key; `undefined` for a key that holds no list. */
-function inner(
-  head: string,
-  at: At,
-  nested: ReadonlySet<string>,
-): At | undefined {
+function inner(head: string, at: At, { nested }: Walk): At | undefined {
   if (at.scope === 'record')
     return head === RECORD_KEYS.items ? { scope: 'item' } : undefined;
   if (at.scope === 'item' && nested.has(head))
@@ -106,12 +103,17 @@ function inner(
   return undefined;
 }
 
-function walk(
-  segments: readonly unknown[],
-  at: At,
-  refs: PathRefs,
-  nested: ReadonlySet<string>,
-): void {
+/** What a walk collects into, and what holds throughout it. */
+interface Walk {
+  refs: PathRefs;
+  /** The item keys that hold nested items. */
+  nested: ReadonlySet<string>;
+  /** Where `$` is: an absolute query in a filter starts here too. */
+  root: PathScope;
+}
+
+function walk(segments: readonly unknown[], at: At, w: Walk): void {
+  const { refs } = w;
   const [first, second, ...rest] = segments;
   if (first === undefined) return;
   const head = nameOf(first);
@@ -130,7 +132,7 @@ function walk(
   };
   refs.keys.push(key);
   if (second === undefined) return;
-  const within = inner(head, at, nested);
+  const within = inner(head, at, w);
   if (!within) {
     refs.inside.push(key);
     return;
@@ -142,8 +144,8 @@ function walk(
   }
   if (step.kind === FILTER)
     for (const q of queries(step.expression))
-      walk(q.segments, q.relative ? within : { scope: 'record' }, refs, nested);
-  walk(rest, within, refs, nested);
+      walk(q.segments, q.relative ? within : { scope: w.root }, w);
+  walk(rest, within, w);
 }
 
 /** What `path` names when `$` is a record (or, for `scope` item, an
@@ -157,6 +159,6 @@ export function pathRefs(
   const compiled = compilePath(path);
   if (!compiled.ok) return undefined;
   const refs: PathRefs = { keys: [], inside: [], unchecked: [] };
-  walk(compiled.query.segments, { scope }, refs, nested);
+  walk(compiled.query.segments, { scope }, { refs, nested, root: scope });
   return refs;
 }
