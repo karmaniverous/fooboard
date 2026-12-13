@@ -133,7 +133,7 @@ describe('SourcesEditor', () => {
     const list = screen.getByRole('list', { name: 'Source problems' });
     expect(within(list).getByText(hint.message)).toBeVisible();
     fireEvent.click(
-      within(list).getByRole('button', { name: "Open the row's settings" }),
+      within(list).getByRole('button', { name: "Open row api's settings" }),
     );
     expect(onOpen).toHaveBeenLastCalledWith(hint.target);
   });

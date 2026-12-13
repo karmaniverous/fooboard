@@ -21,6 +21,7 @@ import {
 import { BUILTIN_SOURCES } from '@/domain/model/builtinSources';
 import type { EditTarget, Problem } from '@/domain/problems/problem';
 
+import { placeLabel } from '../settings/origins';
 import { useAccordion } from '../useAccordion';
 import {
   chooseSource,
@@ -42,6 +43,15 @@ const READER_SETTINGS: EditTarget = {
   kind: 'settings',
   place: { level: 'dashboard' },
   field: 'runsPerRepo',
+};
+
+/** Where a hint's settings are, as its link says it: "row api-core". */
+const placeWords = (
+  d: Dashboard,
+  target: Extract<EditTarget, { kind: 'settings' }>,
+): string => {
+  const label = placeLabel(d, target.place);
+  return `${label.charAt(0).toLowerCase()}${label.slice(1)}`;
 };
 
 export function SourcesEditor({
@@ -109,7 +119,7 @@ export function SourcesEditor({
                       onOpen(target);
                     }}
                   >
-                    Open the row&apos;s settings
+                    Open {placeWords(dashboard, target)}&apos;s settings
                   </Button>
                 )}
               </li>
