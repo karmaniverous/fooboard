@@ -6,8 +6,10 @@
  * §3.7), a pressed button's fill at least 3:1 on the background and on
  * the hover fill (*Show dismissed*, spec 0.2.0 §3.I), a copy button's
  * green check at least 3:1 on the dialog, at rest and hovered (Decision
- * 108), and muted text at least 4.5:1 (SC 1.4.3). The tokens are parsed from the CSS, so a change
- * that fades them fails here.
+ * 108), and muted text and the destructive red of alert and error text
+ * at least 4.5:1 (SC 1.4.3; #62, in dark mode too, with white button
+ * text on the light one). The tokens are parsed from the CSS, so a
+ * change that fades them fails here.
  *
  * @module
  */
@@ -128,9 +130,26 @@ describe.each(Object.entries(MODES))('%s theme contrast', (_, mode) => {
       ).toBeGreaterThanOrEqual(NON_TEXT);
   });
 
+  it.each(SURFACES)(
+    'alert and error text (destructive) reaches 4.5:1 on %s',
+    (surface) => {
+      expect(
+        contrast(token(mode, 'destructive'), token(mode, surface)),
+      ).toBeGreaterThanOrEqual(TEXT);
+    },
+  );
+
   it.each(SURFACES)('muted text reaches 4.5:1 on %s', (surface) => {
     expect(
       contrast(token(mode, 'muted-foreground'), token(mode, surface)),
+    ).toBeGreaterThanOrEqual(TEXT);
+  });
+});
+
+describe('light theme destructive buttons', () => {
+  it('keep their white text at 4.5:1', () => {
+    expect(
+      contrast('#ffffff', token(light, 'destructive')),
     ).toBeGreaterThanOrEqual(TEXT);
   });
 });

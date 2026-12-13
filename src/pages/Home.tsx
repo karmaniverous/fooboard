@@ -58,7 +58,7 @@ export function Home(): React.JSX.Element {
       )}
       {loaded.kind === 'unreadable' && (
         <>
-          <p role="alert" className="text-sm text-status-failure">
+          <p role="alert" className="text-sm text-destructive">
             Saved dashboards can't be read ({loaded.reason}). They have not been
             changed. To start again, reset fooboard: that removes all of its
             data from this browser.

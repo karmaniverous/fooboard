@@ -62,7 +62,7 @@ export function ReposStep({
           Each repo you tick becomes a row on the board.
         </p>
       ) : (
-        <p role="alert" className="text-sm text-status-failure">
+        <p role="alert" className="text-sm text-destructive">
           This tab no longer holds the dashboard&apos;s token (it was kept for a
           tab that has closed). Open the board and enter it again under
           Credentials.{' '}

@@ -54,7 +54,7 @@ describe('ShareRefusalNotice', () => {
     expect(screen.queryByText(/Ask whoever sent it/)).toBeNull();
   });
 
-  it("colours its message with the theme's tokens, the destructive one in dark, never a raw palette red", () => {
+  it("colours its message with the theme's destructive token in both modes, never a raw palette red or a per-mode override", () => {
     render(
       <ShareRefusalNotice
         refusal={refused('damaged', issues(1))}
@@ -62,10 +62,8 @@ describe('ShareRefusalNotice', () => {
       />,
     );
     const classes = screen.getByRole('alert').className.split(' ');
-    expect(classes).toEqual(
-      expect.arrayContaining(['text-status-failure', 'dark:text-destructive']),
-    );
-    expect(classes.filter((c) => /red-\d/.test(c))).toEqual([]);
+    expect(classes).toContain('text-destructive');
+    expect(classes.filter((c) => /red-\d|^dark:/.test(c))).toEqual([]);
   });
 
   it(`lists the first ${String(IMPORT_ISSUES_SHOWN)} and counts the rest`, () => {
