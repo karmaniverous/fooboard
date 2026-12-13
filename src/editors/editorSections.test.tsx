@@ -1,19 +1,20 @@
 /**
  * Tests for the editor sections the main editor tests don't reach:
  * repo-list failures, labelled column groups, drag reordering,
- * mapping rules and colours.
+ * mapping rules and colours, and the window hints the Sources tab lists.
  *
  * @module
  */
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { PRESET_IDS } from '@/domain/config/statusSets';
+import { windowHint } from '@/domain/problems/runtime';
 import { choose } from '@/test/choose';
 import { keyboardDrag } from '@/test/keyboardDrag';
 import { expand } from '@/test/openItem';
 
-import { setup, tab } from './editorSectionsHarness';
+import { setup, start, tab } from './editorSectionsHarness';
 
 describe('editor sections', () => {
   it('reports a repo list that fails to load', async () => {
@@ -86,5 +87,24 @@ describe('editor sections', () => {
     expect(latest.current.settings.statusSets?.github).toBe(
       PRESET_IDS.githubSingleJob,
     );
+  });
+
+  it("lists the board's window hints on the Sources tab, each opening its row's settings", () => {
+    const hint = windowHint(
+      { rowId: 'web', stageId: 'prod' },
+      { provider: 'github', runsPerRepo: 100 },
+    );
+    setup({}, undefined, start, [hint]);
+    tab('Sources');
+    const list = screen.getByRole('list', { name: 'Source problems' });
+    expect(within(list).getByText(hint.message)).toBeVisible();
+    fireEvent.click(within(list).getByRole('button', { name: /settings$/ }));
+    expect(screen.getByRole('tab', { name: 'Rows' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(
+      screen.getByRole('textbox', { name: 'Runs per repo for Row web' }),
+    ).toBeVisible();
   });
 });

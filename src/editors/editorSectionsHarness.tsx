@@ -3,7 +3,8 @@
  * environment over a fake Amplify reader per region (listing `site` in
  * us-east-1 and `orphan`, with no GitHub repo, in eu-west-1, unless a test
  * gives its own listing) and the GitHub port a test gives, and the editor
- * rendered with the latest draft exposed.
+ * rendered (with the board's problems a test gives) and the latest draft
+ * exposed.
  *
  * @module
  */
@@ -14,6 +15,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 import { type Dashboard, DashboardSchema } from '@/domain/config/dashboard';
 import { branchRules } from '@/domain/config/placement';
+import type { Problem } from '@/domain/problems/problem';
 import { amplifyApp } from '@/lib/amplify/sdkShapes';
 import type { GitHubApi } from '@/lib/github';
 import { QueryProvider } from '@/query/QueryProvider';
@@ -67,6 +69,7 @@ export function setup(
   github: Partial<GitHubApi> = {},
   listAppsIn: ListAppsIn = (region) => Promise.resolve(twoApps[region] ?? []),
   first: Dashboard = start,
+  problems: readonly Problem[] = [],
 ): { current: Dashboard } {
   const env = testQueryEnv({
     github: () => fakeGitHubApi(github),
@@ -79,6 +82,7 @@ export function setup(
     return (
       <DashboardEditor
         dashboard={d}
+        problems={problems}
         onChange={(next) => {
           latest.current = next;
           setD(next);
