@@ -17,10 +17,7 @@ import type { AmplifyRow } from '@/domain/config/row';
 import { keepsBuiltinBranch } from '@/domain/model/builtinSources';
 import type { Problem } from '@/domain/problems/problem';
 import { translationProblems } from '@/domain/problems/runtime';
-import {
-  amplifyReadingKey,
-  DEFAULT_AMPLIFY_JOBS_PER_BRANCH,
-} from '@/domain/settings/reader';
+import { amplifyReadingKey } from '@/domain/settings/reader';
 import { appKey, type ResolvedAmplifySource } from '@/lib/amplify/rowJobs';
 
 import { readApps } from './amplifyAccess';
@@ -37,7 +34,11 @@ import {
   type RowEntry,
 } from './rowDerive';
 import type { AppBranches, CellView, UnmappedRun } from './types';
-import { amplifyCellFull, fullReadHints, servedBy } from './windowHints';
+import {
+  amplifyCellFull,
+  fullReadHints,
+  type ServedCells,
+} from './windowHints';
 
 export interface GroupEntry {
   unmapped: UnmappedRun[];
@@ -127,10 +128,8 @@ export function computeGroup(
     string,
     { app: AppState; readers: AmplifyReader[] }
   >();
-  const byRow = new Map<
-    string,
-    { row: AmplifyRow; app: AppState; jobsPerBranch: number }
-  >();
+  const served: ServedCells[] = [];
+  const appWide = !keepsBuiltinBranch(ctx.source);
   for (const reader of plan.readers) {
     const reading = ctx.readingOf(reader.row);
     const app = appState(env.client, plan.app, ctx.source, reading);
@@ -138,10 +137,12 @@ export function computeGroup(
     const window = windows.get(key) ?? { app, readers: [] };
     window.readers.push(reader);
     windows.set(key, window);
-    byRow.set(reader.row.id, {
-      row: reader.row,
-      app,
-      jobsPerBranch: reading.jobsPerBranch,
+    served.push({
+      rowId: reader.row.id,
+      stageIds: reader.stageIds,
+      limit: { provider: 'amplify', jobsPerBranch: reading.jobsPerBranch },
+      full: (stageId) =>
+        amplifyCellFull(app, ctx.rulesFor(reader.row, stageId).stage, appWide),
     });
   }
   const states = [...windows.values()];
@@ -150,22 +151,7 @@ export function computeGroup(
     ctx.rulesFor,
     appKey(plan.app),
   );
-  const appWide = !keepsBuiltinBranch(ctx.source);
-  const hints = fullReadHints(
-    (rowId, stageId) => {
-      const read = byRow.get(rowId);
-      if (!read) return false;
-      const stageRule = ctx.rulesFor(read.row, stageId).stage;
-      return amplifyCellFull(read.app, stageRule, appWide);
-    },
-    servedBy(plan.readers),
-    cells,
-    (rowId) => ({
-      provider: 'amplify',
-      jobsPerBranch:
-        byRow.get(rowId)?.jobsPerBranch ?? DEFAULT_AMPLIFY_JOBS_PER_BRANCH,
-    }),
-  );
+  const hints = fullReadHints(served, cells);
   // States reading the same jobs share their (memoized) problems.
   const keyProblems = [...new Set(states.flatMap((s) => s.app.keyProblems))];
   return {

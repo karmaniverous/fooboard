@@ -75,18 +75,17 @@ function dashboardToV9(
   const settings = StoredObject.safeParse(dashboard.settings);
   const choice = StoredObject.safeParse(dashboard.sourceRules);
   if (!stored.success || !settings.success || !choice.success) return dashboard;
-  const rules = (stored.data ?? []).map((raw) => ({
-    raw,
-    parsed: SourceRuleV8.safeParse(raw),
-  }));
-  if (rules.some((r) => !r.parsed.success)) return dashboard;
+  const raws = stored.data ?? [];
+  const rules = raws.flatMap((raw) => {
+    const parsed = SourceRuleV8.safeParse(raw);
+    return parsed.success ? [{ raw, rule: parsed.data }] : [];
+  });
+  if (rules.length < raws.length) return dashboard;
   const chosen = { ...V8_BUILTIN_IDS, ...choice.data };
   let moved: Record<string, unknown> = {};
   let sourceRules = choice.data;
   const kept: Record<string, unknown>[] = [];
-  for (const { raw, parsed } of rules) {
-    if (!parsed.success) continue;
-    const rule = parsed.data;
+  for (const { raw, rule } of rules) {
     const isChosen = chosen[rule.provider] === rule.id;
     if (isChosen) moved = { ...moved, ...readerSettings(rule) };
     if (isBuiltin(rule)) {

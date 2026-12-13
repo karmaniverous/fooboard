@@ -4,7 +4,8 @@
  * app state (one read, translated once), equal branch rules matching by
  * structure, not identity; rows with different settings get one state
  * each, read with their own *Jobs per branch* and branch rule; and an
- * edited source rule or a newly landed page never serves a stale state.
+ * edited source rule or a newly landed page never serves a stale state;
+ * and a failed jobs read fails the state.
  *
  * @module
  */
@@ -17,6 +18,7 @@ import { all, is } from '@/domain/model/ruleBuilders';
 import { sourceRuleFor } from '@/domain/model/sources';
 import { always } from '@/domain/rules/always';
 import type { AmplifyReading } from '@/domain/settings/reader';
+import { AmplifyNotFoundError } from '@/lib/amplify/errors';
 import { amplifyBranch, amplifyJobSummary } from '@/lib/amplify/sdkShapes';
 import { amplifyKey } from '@/query/keys';
 import { AWS } from '@/test/amplifyRows';
@@ -103,5 +105,25 @@ describe('the Amplify app-state cache', () => {
     expect(landed.records).toHaveLength(3);
     const edited = { ...source, name: 'Edited' };
     expect(appState(client, app, edited, reading(20))).not.toBe(landed);
+  });
+
+  it("fails the state when a chosen branch's jobs read failed", async () => {
+    const client = seeded(20);
+    const { region, appId } = APP;
+    await client
+      .query({
+        queryKey: amplifyKey(AWS, {
+          call: 'jobs',
+          region,
+          appId,
+          branch: 'dev',
+          max: 20,
+        }),
+        queryFn: () =>
+          Promise.reject(new AmplifyNotFoundError('gone', 'ListJobs')),
+        retry: false,
+      })
+      .catch(() => undefined);
+    expect(appState(client, app, source, reading(20)).failure).toBeDefined();
   });
 });

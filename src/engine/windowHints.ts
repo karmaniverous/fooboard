@@ -24,21 +24,14 @@ type RowCells = Readonly<
   Partial<Record<string, { derivation: CellDerivation }>>
 >;
 
-/** The cells of one row that a read serves. */
+/** The cells of one row that a read serves, how much the row reads,
+ * and whether the read serving each of its cells came back full. */
 export interface ServedCells {
   rowId: string;
   stageIds: readonly string[];
+  limit: ReadLimit;
+  full: (stageId: string) => boolean;
 }
-
-/** The cells `readers` (rows, each with the columns a read serves) read
- * with. */
-export const servedBy = (
-  readers: readonly { row: { id: string }; stageIds: readonly string[] }[],
-): ServedCells[] =>
-  readers.map(({ row, stageIds }) => ({ rowId: row.id, stageIds }));
-
-/** Whether the read serving a cell came back full, by row and stage. */
-export type FullFor = (rowId: string, stageId: string) => boolean;
 
 /** One branch an Amplify app's jobs were read for, and whether that
  * branch's own read came back full. */
@@ -66,16 +59,13 @@ export function amplifyCellFull(
   );
 }
 
-/** Hints for the empty cells of `served` whose read came back full
- * (`fullFor`); `cells` gives a row's derived cells, `limitFor` how much
- * a row reads. */
+/** Hints for the empty cells of `served` whose read came back full;
+ * `cells` gives a row's derived cells. */
 export const fullReadHints = (
-  fullFor: FullFor,
   served: readonly ServedCells[],
   cells: (rowId: string) => RowCells,
-  limitFor: (rowId: string) => ReadLimit,
 ): Problem[] =>
-  served.flatMap(({ rowId, stageIds }) => {
+  served.flatMap(({ rowId, stageIds, limit, full }) => {
     const all = cells(rowId);
     return stageIds
       .filter((stageId) => {
@@ -83,8 +73,8 @@ export const fullReadHints = (
         return (
           cell?.derivation.kind === 'empty' &&
           cell.derivation.state === EMPTY_STATES.noRecords &&
-          fullFor(rowId, stageId)
+          full(stageId)
         );
       })
-      .map((stageId) => windowHint({ rowId, stageId }, limitFor(rowId)));
+      .map((stageId) => windowHint({ rowId, stageId }, limit));
   });

@@ -39,6 +39,10 @@ const d = DashboardSchema.parse({
 const aws: SettingEntry = { field: 'awsKey' };
 const set: SettingEntry = { field: 'statusSets', source: 'github' };
 const rule: SettingEntry = { field: 'itemRules', source: 'amplify' };
+const runs: SettingEntry = { field: 'runsPerRepo' };
+const skip: SettingEntry = { field: 'skipPullRequests' };
+const branches: SettingEntry = { field: 'branchRule' };
+const dash = { level: 'dashboard' } as const;
 
 describe('origins in words', () => {
   it.each([
@@ -79,6 +83,18 @@ describe('origins in words', () => {
       all(is('$.jobType', 'RELEASE')),
       'Column default ($.jobType matches RELEASE)',
     ],
+    [runs, { level: 'builtIn' }, 100, 'Built-in (100)'],
+    [runs, dash, 200, 'Dashboard default (200)'],
+    [skip, { level: 'builtIn' }, true, 'Built-in (yes)'],
+    [skip, dash, false, 'Dashboard default (no)'],
+    [branches, { level: 'builtIn' }, always, 'Every branch'],
+    [branches, dash, always, 'Dashboard default (every branch)'],
+    [
+      branches,
+      dash,
+      all(is('$.branchName', 'main')),
+      'Dashboard default ($.branchName matches main)',
+    ],
   ] as const)('words %o from %o as %s', (entry, origin, value, words) => {
     expect(inheritedWords(d, entry, origin, value)).toBe(words);
   });
@@ -100,7 +116,16 @@ describe('origins in words', () => {
   });
 
   it('names and describes every entry', () => {
-    const entries: SettingEntry[] = [{ field: 'githubToken' }, aws, set, rule];
+    const entries: SettingEntry[] = [
+      { field: 'githubToken' },
+      aws,
+      set,
+      rule,
+      runs,
+      skip,
+      { field: 'jobsPerBranch' },
+      branches,
+    ];
     expect(entries.map((e) => [entryName(e), entryDescription(e)])).toEqual([
       [
         'GitHub token',
@@ -111,6 +136,19 @@ describe('origins in words', () => {
       [
         'Amplify item rule',
         "Which of a record's items count, for Amplify rows.",
+      ],
+      ['Runs per repo', "How many of a repo's latest runs a GitHub row reads."],
+      [
+        'Skip pull-request runs',
+        'Whether a GitHub row leaves out pull-request runs.',
+      ],
+      [
+        'Jobs per branch',
+        "How many of each branch's latest jobs an Amplify row reads.",
+      ],
+      [
+        'Branch rule',
+        "Which of an Amplify app's branches a row reads (every branch when empty).",
       ],
     ]);
   });

@@ -34,7 +34,7 @@ import {
 import { jobsOf } from './githubJobs';
 import { type GithubContext, runsPages } from './githubRow';
 import type { CellView, UnmappedRun } from './types';
-import { fullReadHints, servedBy } from './windowHints';
+import { fullReadHints } from './windowHints';
 
 export interface GroupResult {
   unmapped: UnmappedRun[];
@@ -85,15 +85,17 @@ export function githubGroup(
   readers: readonly GithubReader[],
   cells: (rowId: string) => Readonly<Partial<Record<string, CellView>>>,
 ): GroupResult {
-  const readings = readers.map((r) => ctx.readingOf(r.row));
-  const widest = Math.max(0, ...readings.map((r) => r.runsPerRepo));
+  const read = readers.map((reader) => ({
+    ...reader,
+    reading: ctx.readingOf(reader.row),
+  }));
+  const widest = Math.max(0, ...read.map((r) => r.reading.runsPerRepo));
   const { pages } = runsPages(ctx, widest);
   if (pages.length === 0) return { unmapped: [], mapped: [], problems: [] };
-  const windowed: Windowed[] = readers.map((reader, i) => {
-    const reading = readings[i] ?? ctx.readingOf(reader.row);
-    const window = githubCandidates(ctx.source, reading, pages);
+  const windowed: Windowed[] = read.map((reader) => {
+    const window = githubCandidates(ctx.source, reader.reading, pages);
     const ids = new Set(window.candidates.map((c) => c.run.id));
-    return { ...reader, reading, window, ids };
+    return { ...reader, window, ids };
   });
   const keyProblems: KeyProblem[] = [];
   const unmapped: UnmappedRun[] = [];
@@ -128,15 +130,14 @@ export function githubGroup(
       rows: reasons,
     });
   }
-  const byRow = new Map(windowed.map((w) => [w.row.id, w]));
   const hints = fullReadHints(
-    (rowId) => byRow.get(rowId)?.window.full ?? false,
-    servedBy(readers),
+    windowed.map(({ row, stageIds, reading, window }) => ({
+      rowId: row.id,
+      stageIds,
+      limit: { provider: 'github', runsPerRepo: reading.runsPerRepo },
+      full: () => window.full,
+    })),
     cells,
-    (rowId) => ({
-      provider: 'github',
-      runsPerRepo: byRow.get(rowId)?.reading.runsPerRepo ?? widest,
-    }),
   );
   return {
     unmapped,

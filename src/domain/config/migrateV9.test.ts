@@ -140,6 +140,13 @@ describe('toV9', () => {
     expect(toV9(toV9(v8Rules))).toEqual(toV9(v8Rules));
   });
 
+  it('gives data with no dashboard list an empty one', () => {
+    expect(toV9({ schemaVersion: 8 })).toEqual({
+      schemaVersion: 8,
+      dashboards: [],
+    });
+  });
+
   it('leaves a v8 board without custom rules as it was', () => {
     expect(toV9(v8Board)).toEqual(v8Board);
   });

@@ -104,6 +104,13 @@ describe('the reader settings in the settings editor', () => {
       'No: read them',
     );
     expect(latest.current.rows[0]?.settings.skipPullRequests).toBe(false);
+    choose(
+      screen.getByRole('combobox', {
+        name: 'Skip pull-request runs for Row api',
+      }),
+      'Yes: skip them',
+    );
+    expect(latest.current.rows[0]?.settings.skipPullRequests).toBe(true);
   });
 
   it("sets an Amplify row's Jobs per branch, and its branch rule previewed on its own apps' branches", () => {

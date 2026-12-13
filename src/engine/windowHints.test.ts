@@ -15,7 +15,7 @@ import { EMPTY_STATES } from '@/domain/derivation';
 import type { ReadLimit } from '@/domain/problems/runtime';
 import { branchRule } from '@/domain/rules/branch';
 
-import { amplifyCellFull, fullReadHints, servedBy } from './windowHints';
+import { amplifyCellFull, fullReadHints } from './windowHints';
 
 const empty = {
   derivation: {
@@ -24,52 +24,43 @@ const empty = {
   },
 } as const;
 const cells = () => ({ dev: empty, prod: empty });
-const source = (): ReadLimit => ({ provider: 'amplify', jobsPerBranch: 20 });
-const full = () => true;
+const AMPLIFY: ReadLimit = { provider: 'amplify', jobsPerBranch: 20 };
+
+/** Row `rowId`'s `stageIds`, read with `limit`, full where `full` says. */
+const served = (
+  rowId: string,
+  stageIds: string[],
+  full: (stageId: string) => boolean = () => true,
+  limit: ReadLimit = AMPLIFY,
+) => ({ rowId, stageIds, limit, full });
 
 describe('fullReadHints', () => {
   it('hints only the empty cells the full read serves', () => {
-    const hints = fullReadHints(
-      full,
-      servedBy([{ row: { id: 'site' }, stageIds: ['prod'] }]),
-      cells,
-      source,
-    );
+    const hints = fullReadHints([served('site', ['prod'])], cells);
     expect(hints).toHaveLength(1);
     expect(hints[0]?.level).toMatchObject({ stageId: 'prod' });
     expect(
-      fullReadHints(
-        full,
-        [{ rowId: 'site', stageIds: ['dev', 'prod'] }],
-        cells,
-        source,
-      ),
+      fullReadHints([served('site', ['dev', 'prod'])], cells),
     ).toHaveLength(2);
   });
 
   it('hints nothing when the read was not full', () => {
     expect(
-      fullReadHints(
-        () => false,
-        [{ rowId: 'site', stageIds: ['prod'] }],
-        cells,
-        source,
-      ),
+      fullReadHints([served('site', ['prod'], () => false)], cells),
     ).toEqual([]);
   });
 
   it("names each row's own read limit", () => {
+    const github = (runsPerRepo: number): ReadLimit => ({
+      provider: 'github',
+      runsPerRepo,
+    });
     const hints = fullReadHints(
-      full,
       [
-        { rowId: 'a', stageIds: ['prod'] },
-        { rowId: 'b', stageIds: ['prod'] },
+        served('a', ['prod'], () => true, github(100)),
+        served('b', ['prod'], () => true, github(200)),
       ],
       cells,
-      (rowId) => ({
-        provider: 'github',
-        runsPerRepo: rowId === 'a' ? 100 : 200,
-      }),
     );
     expect(hints.map((h) => h.message.slice(0, 14))).toEqual([
       'read 100 runs,',
@@ -79,10 +70,8 @@ describe('fullReadHints', () => {
 
   it('asks per cell whether its read was full', () => {
     const hints = fullReadHints(
-      (_rowId, stageId) => stageId === 'dev',
-      [{ rowId: 'site', stageIds: ['dev', 'prod'] }],
+      [served('site', ['dev', 'prod'], (stageId) => stageId === 'dev')],
       cells,
-      source,
     );
     expect(hints.map((h) => h.level)).toEqual([
       expect.objectContaining({ stageId: 'dev' }),
