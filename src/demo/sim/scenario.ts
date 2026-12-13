@@ -46,7 +46,15 @@ const WorkflowSchema = z.object({
   /** Branch globs whose pushes trigger it (`*`, `**` as stage rules). */
   on: z.array(z.string().min(1)).min(1),
   jobs: z
-    .array(z.object({ name: z.string().min(1), durationMs: RangeSchema }))
+    .array(
+      z.object({
+        name: z.string().min(1),
+        durationMs: RangeSchema,
+        /** Its steps' names, in order (0.4.0); GitHub's set-up and
+         * completion steps around one work step if absent. */
+        steps: z.array(z.string().min(1)).min(1).optional(),
+      }),
+    )
     .min(1),
   outcomes: OutcomePatternSchema.default({ failure: 0, cancelled: 0 }),
   queueMs: RangeSchema.default(DEFAULT_QUEUE_MS),

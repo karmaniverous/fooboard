@@ -1,0 +1,91 @@
+/**
+ * Tests for simulated steps: none before a job starts or when it never
+ * does; while it runs, earlier steps completed, the current one in
+ * progress and later ones queued; a failing or cancelled job's work step
+ * (the last but one) ends it and the final step succeeds.
+ *
+ * @module
+ */
+import { describe, expect, it } from 'vitest';
+
+import type { SimJob } from './runs';
+import { defaultSteps, stepBodies } from './steps';
+
+const time = (ms: number) => String(ms);
+const job = (
+  conclusion: SimJob['conclusion'],
+  startAt: number | null = 0,
+): SimJob => ({
+  id: 1,
+  name: 'deploy',
+  startAt,
+  endAt: 400,
+  conclusion,
+});
+const NAMES = ['Set up job', 'Deploy', 'Test', 'Complete job'];
+const states = (j: SimJob, t: number, names = NAMES) =>
+  stepBodies(j, names, t, time).map((s) => [s.name, s.status, s.conclusion]);
+
+describe('stepBodies', () => {
+  it('lists none before a job starts, or for one that never does', () => {
+    expect(stepBodies(job('success', 100), NAMES, 50, time)).toEqual([]);
+    expect(stepBodies(job('skipped', null), NAMES, 500, time)).toEqual([]);
+  });
+
+  it('runs the steps in order through the job', () => {
+    expect(states(job('success'), 150)).toEqual([
+      ['Set up job', 'completed', 'success'],
+      ['Deploy', 'in_progress', null],
+      ['Test', 'queued', null],
+      ['Complete job', 'queued', null],
+    ]);
+    expect(stepBodies(job('success'), NAMES, 150, time)[0]).toMatchObject({
+      number: 1,
+      started_at: '0',
+      completed_at: '100',
+    });
+    expect(stepBodies(job('success'), NAMES, 150, time)[2]).toMatchObject({
+      started_at: null,
+      completed_at: null,
+    });
+    expect(states(job('success'), 400).map((s) => s[2])).toEqual([
+      'success',
+      'success',
+      'success',
+      'success',
+    ]);
+  });
+
+  it.each(['failure', 'cancelled'] as const)(
+    'ends a %s job at its work step, the last still succeeding',
+    (conclusion) => {
+      expect(states(job(conclusion), 400)).toEqual([
+        ['Set up job', 'completed', 'success'],
+        ['Deploy', 'completed', 'success'],
+        ['Test', 'completed', conclusion],
+        ['Complete job', 'completed', 'success'],
+      ]);
+      expect(states(job(conclusion), 400, ['a', 'b', 'c', 'd', 'e'])).toEqual([
+        ['a', 'completed', 'success'],
+        ['b', 'completed', 'success'],
+        ['c', 'completed', 'success'],
+        ['d', 'completed', conclusion],
+        ['e', 'completed', 'success'],
+      ]);
+    },
+  );
+
+  it('ends a failing one-step job at that step', () => {
+    expect(states(job('failure'), 400, ['only'])).toEqual([
+      ['only', 'completed', 'failure'],
+    ]);
+  });
+
+  it('gives a job without named steps set-up, work and completion steps', () => {
+    expect(defaultSteps('deploy')).toEqual([
+      'Set up job',
+      'Run deploy',
+      'Complete job',
+    ]);
+  });
+});
