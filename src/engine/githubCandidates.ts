@@ -11,8 +11,6 @@
  *
  * @module
  */
-import { unique } from 'radash';
-
 import { isExcludedEvent } from '@/domain/derivation';
 import { ruleNeedsItems } from '@/domain/model/cell';
 import { asJson } from '@/domain/model/json';
@@ -55,6 +53,21 @@ export interface Candidates {
 
 type GithubSource = SourceRuleOf<'github'>;
 
+/** The runs of `pages`, each once, in page order (newest first).
+ * Written here because radash's `unique` returns an object's values, and
+ * an object lists integer-like keys (run ids below 2^32) in ascending
+ * order, oldest first. */
+function newestFirst(pages: readonly Fetched<WorkflowRun[]>[]): WorkflowRun[] {
+  const seen = new Set<number>();
+  const runs: WorkflowRun[] = [];
+  for (const run of pages.flatMap((page) => page.data)) {
+    if (seen.has(run.id)) continue;
+    seen.add(run.id);
+    runs.push(run);
+  }
+  return runs;
+}
+
 /** Per source rule, the latest candidates per reading. */
 const memo = new WeakMap<
   GithubSource,
@@ -79,10 +92,7 @@ export function githubCandidates(
   const hit = byReading.get(key);
   if (hit && samePages(hit.pages, pages)) return hit.out;
   const { runsPerRepo: runs, skipPullRequests } = reading;
-  const raw = unique(
-    pages.flatMap((page) => page.data),
-    (run) => run.id,
-  ).slice(0, runs);
+  const raw = newestFirst(pages).slice(0, runs);
   const keyProblems: KeyProblem[] = [];
   const keepDeep = ruleNeedsItems(source.keep);
   const order = (r: RecordDoc) => orderOf(r, source.order);

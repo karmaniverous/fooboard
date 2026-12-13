@@ -19,6 +19,8 @@ import { githubCandidates } from './githubCandidates';
 
 const REPO = 'acme/api-core';
 const source = () => demoContext(new QueryClient(), REPO).source;
+/** A row reading only the newest run, pull requests included. */
+const reading1 = () => ({ runsPerRepo: 1, skipPullRequests: false });
 /** What a row reads with no reader setting. */
 const DEFAULT_READING = { runsPerRepo: 100, skipPullRequests: true };
 const ids = (out: ReturnType<typeof githubCandidates>) =>
@@ -91,5 +93,17 @@ describe('githubCandidates', () => {
     expect(githubCandidates(rule, b, pages)).toBe(other);
     // A newly landed page is never served stale.
     expect(githubCandidates(rule, a, [fetched(runs)])).not.toBe(first);
+  });
+
+  it("holds a row's newest runs, in page order, whatever their ids", async () => {
+    // Demo-size ids sort as array indices: a keyed collection would hand
+    // them back oldest first.
+    const runs = (await demoRuns(REPO)).slice(0, 3);
+    const keepAll = {
+      ...source(),
+      keep: { combine: 'and' as const, checks: [] },
+    };
+    const newest = githubCandidates(keepAll, reading1(), [fetched(runs)]);
+    expect(newest.candidates.map((c) => c.run.id)).toEqual([runs[0]?.id]);
   });
 });

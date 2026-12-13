@@ -53,6 +53,10 @@ describe('the measurement scenario', () => {
       ).toEqual([
         'acme/api-core hotfix/login',
         'acme/payments dev',
+        // Two web-app dev runs count no item: the newest, and the newer of
+        // the two created at the same second (ties keep the page's order,
+        // newest first, as GitHub lists runs).
+        'acme/web-app dev',
         'acme/web-app dev',
       ]);
     },

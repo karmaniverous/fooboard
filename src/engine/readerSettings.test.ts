@@ -104,6 +104,9 @@ describe('GitHub reader settings', () => {
     expect(unmapped).toHaveLength(3);
     const rowsOf = unmapped.map((u) => u.rows.map((r) => r.rowId));
     expect(rowsOf.filter((ids) => ids.join() === 'a,b')).toHaveLength(1);
+    // Row b's one-run window holds the newest run.
+    const both = unmapped.find((u) => u.rows.length === 2);
+    expect(both?.id).toBe(`github:${REPO}#${String(runs[0]?.id)}`);
     expect(rowsOf.filter((ids) => ids.join() === 'a')).toHaveLength(2);
   });
 
