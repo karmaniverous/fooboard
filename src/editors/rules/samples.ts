@@ -12,8 +12,14 @@ import { createContext, useContext } from 'react';
 import type { Provider } from '@/domain/config/providers';
 import { UNKNOWN_STATUS_ID } from '@/domain/config/statusSets';
 import { isJsonObject as isObject } from '@/domain/model/json';
+import { ITEMS_PATH, WILDCARD_STEP } from '@/domain/model/keys';
 import type { RecordDoc } from '@/domain/model/translate';
-import { compilePath, pathStep, valuesAt } from '@/domain/rules/path';
+import {
+  compilePath,
+  pathStep,
+  ROOT_PATH,
+  valuesAt,
+} from '@/domain/rules/path';
 
 export type RuleSamples = Partial<Record<Provider, readonly RecordDoc[]>>;
 
@@ -53,9 +59,27 @@ export const useRuleSamples = (
   return provider ? (samples[provider] ?? []) : [];
 };
 
+/** The paths into one item, relative to `prefix` (`$` for an item rule,
+ * `$.items[*]` for a record): each item key, and each key of a nested
+ * item key's elements (a step's: `$.items[*].steps[*].state`; 0.4.0,
+ * Decision 128.3). */
+function itemPaths(item: RecordDoc, prefix: string): string[] {
+  return Object.entries(item).flatMap(([k, v]) => {
+    const at = `${prefix}${pathStep(k)}`;
+    const nested = Array.isArray(v)
+      ? v
+          .filter(isObject)
+          .flatMap((el) =>
+            Object.keys(el).map((k2) => `${at}${WILDCARD_STEP}${pathStep(k2)}`),
+          )
+      : [];
+    return [at, ...nested];
+  });
+}
+
 /** Paths a field picker offers for `records`: each record key, each item
- * key under `$.items[*]`, and `_raw` leaves (two levels deep). For
- * `scope` item, the item keys as `$.key`. */
+ * key under `$.items[*]` (with its nested keys), and `_raw` leaves (two
+ * levels deep). For `scope` item, the item keys as `$.key`. */
 export function samplePaths(
   records: readonly RecordDoc[],
   scope: 'record' | 'item' = 'record',
@@ -66,8 +90,11 @@ export function samplePaths(
     const items = Array.isArray(record.items) ? record.items : [];
     for (const item of items)
       if (isObject(item))
-        for (const k of Object.keys(item))
-          paths.add(scope === 'item' ? `$${name(k)}` : `$.items[*]${name(k)}`);
+        for (const p of itemPaths(
+          item,
+          scope === 'item' ? ROOT_PATH : ITEMS_PATH,
+        ))
+          paths.add(p);
     if (scope === 'item') continue;
     for (const [k, v] of Object.entries(record)) {
       if (k === 'items') continue;

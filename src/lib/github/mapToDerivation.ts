@@ -13,9 +13,10 @@ import type {
   GithubRunWithJobs,
   GithubWorkflowJob,
   GithubWorkflowRun,
+  GithubWorkflowStep,
 } from '@/domain/derivation/types';
 
-import { attemptOf, type Job, type WorkflowRun } from './schemas';
+import { attemptOf, type Job, type Step, type WorkflowRun } from './schemas';
 
 /** GitHub's job `status` values (spec.md §4.3.3) as the REST API sends them;
  * anything else is defensively treated as `queued` since GitHub has added
@@ -73,8 +74,31 @@ export function mapWorkflowRun(run: WorkflowRun): GithubWorkflowRun {
   };
 }
 
+/** The anchor GitHub's job page gives step `number` (its first line). */
+export const stepAnchor = (number: number): string =>
+  `#step:${String(number)}:1`;
+
+/** Map one REST step of the job at `jobUrl` (Decision 123): its status
+ * and conclusion as a job's, and its URL the job's anchored to it, or
+ * empty when the job has none (Decision 129.4). */
+export function mapWorkflowStep(
+  step: Step,
+  jobUrl: string,
+): GithubWorkflowStep {
+  return {
+    name: step.name,
+    number: step.number,
+    status: mapJobStatus(step.status),
+    conclusion: mapJobConclusion(step.conclusion),
+    startedAt: step.started_at ?? null,
+    completedAt: step.completed_at ?? null,
+    htmlUrl: jobUrl === '' ? '' : `${jobUrl}${stepAnchor(step.number)}`,
+  };
+}
+
 /** Map one REST job into the job fields derivation needs. */
 export function mapWorkflowJob(job: Job): GithubWorkflowJob {
+  const htmlUrl = jobUrl(job);
   return {
     id: job.id,
     runId: job.run_id,
@@ -84,13 +108,16 @@ export function mapWorkflowJob(job: Job): GithubWorkflowJob {
     conclusion: mapJobConclusion(job.conclusion),
     startedAt: job.started_at ?? null,
     completedAt: job.completed_at ?? null,
-    // Jobs always have an `html_url` in practice; the schema types it
-    // nullable defensively (per the REST docs), so a missing link is
-    // tolerated here as an empty string, which the UI treats as "no link"
-    // rather than throwing.
-    htmlUrl: job.html_url ?? '',
+    htmlUrl,
+    steps: job.steps.map((step) => mapWorkflowStep(step, htmlUrl)),
   };
 }
+
+/** A job's page. Jobs always have an `html_url` in practice; the schema
+ * types it nullable defensively (per the REST docs), so a missing link is
+ * tolerated here as an empty string, which the UI treats as "no link"
+ * rather than throwing. */
+const jobUrl = (job: Job): string => job.html_url ?? '';
 
 /** Combine a run (spec.md §4.3.1: `pull_request` and `pull_request_target`
  * runs are excluded, by the caller, before reaching here) with its jobs

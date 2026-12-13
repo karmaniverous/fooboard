@@ -1,15 +1,19 @@
 /**
- * Tests for the unused-source note: one per source, naming at most
+ * Tests for the consistency check over nested keys (a step's keys are
+ * known, an unknown step key is reported, every rule of the `ci` example
+ * passes) and the unused-source note: one per source, naming at most
  * PLACES_LISTED places.
  *
  * @module
  */
 import { describe, expect, it } from 'vitest';
 
-import { all, is } from '@/domain/model/ruleBuilders';
+import { builtinSourceFor } from '@/domain/model/builtinSources';
+import { all, exists, is } from '@/domain/model/ruleBuilders';
 import { always } from '@/domain/rules/always';
+import { ciStatusSet } from '@/test/ciExample';
 
-import { PLACES_LISTED, unusedSourceNotes } from './consistency';
+import { PLACES_LISTED, siteProblems, unusedSourceNotes } from './consistency';
 import type { RuleSite } from './sites';
 
 const site = (id: string, rule = all(is('$.branch', 'main'))): RuleSite => ({
@@ -20,6 +24,59 @@ const site = (id: string, rule = all(is('$.branch', 'main'))): RuleSite => ({
   rule,
   scope: 'record',
   sharedBy: ['web'],
+});
+
+const github = builtinSourceFor('github');
+
+/** A GitHub status rule testing `path`. */
+const statusSite = (
+  path: string,
+  scope: RuleSite['scope'] = 'record',
+): RuleSite => ({
+  level: { kind: 'statusSet', id: 'ci' },
+  target: { kind: 'statusSet', id: 'ci' },
+  what: 'status Deployed',
+  provider: 'github',
+  rule: all(exists(path)),
+  scope,
+});
+
+describe('siteProblems over steps', () => {
+  it.each([
+    "$.items[?@.name == 'ci / Deploy'].steps[?@.name == 'Test' && @.state == 'failed']",
+    '$.items[*].steps[*].link',
+    '$.items[*].steps[*].completedAt',
+  ])('accepts %s', (path) => {
+    expect(siteProblems(statusSite(path), github)).toEqual([]);
+  });
+
+  it('accepts a step key in an item rule', () => {
+    expect(
+      siteProblems(statusSite('$.steps[*].state', 'item'), github),
+    ).toEqual([]);
+  });
+
+  it('reports an unknown step key', () => {
+    const problems = siteProblems(
+      statusSite("$.items[*].steps[?@.status == 'failure']"),
+      github,
+    );
+    expect(problems.map((p) => p.message)).toEqual([
+      'status Deployed: GitHub gives no item key steps.status',
+    ]);
+  });
+
+  it('accepts every rule of the ci example', () => {
+    const rules = [ciStatusSet.items, ...ciStatusSet.cell.map((c) => c.rule)];
+    expect(
+      rules.flatMap((rule, i) =>
+        siteProblems(
+          { ...statusSite('$'), rule, scope: i === 0 ? 'item' : 'record' },
+          github,
+        ),
+      ),
+    ).toEqual([]);
+  });
 });
 
 describe('unusedSourceNotes', () => {

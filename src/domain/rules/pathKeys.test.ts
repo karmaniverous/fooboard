@@ -13,6 +13,9 @@ import { pathRefs } from './pathKeys';
 
 const r = (name: string) => ({ scope: 'record', name });
 const i = (name: string) => ({ scope: 'item', name });
+const n = (name: string) => ({ scope: 'nested', name });
+/** A job's steps hold nested items. */
+const STEPS = new Set(['steps']);
 
 describe('pathRefs', () => {
   it.each([
@@ -64,6 +67,48 @@ describe('pathRefs', () => {
       inside: [],
       unchecked: [],
     });
+  });
+
+  it.each([
+    [
+      "$.items[?@.name == 'ci / Deploy'].steps[?@.name == 'Test' && @.state == 'failed']",
+      'record',
+      [r('items'), i('name'), i('steps'), n('steps.name'), n('steps.state')],
+    ],
+    [
+      '$.items[*].steps[*].link',
+      'record',
+      [r('items'), i('steps'), n('steps.link')],
+    ],
+    [
+      "$.items[?@.steps[?@.state == 'failed']]",
+      'record',
+      [r('items'), i('steps'), n('steps.state')],
+    ],
+    [
+      '$.steps[?@.name == $.name].state',
+      'item',
+      [i('steps'), n('steps.name'), r('name'), n('steps.state')],
+    ],
+    ['$.steps[*].state', 'item', [i('steps'), n('steps.state')]],
+  ] as const)('%s (%s) names nested keys', (path, scope, expected) => {
+    expect(pathRefs(path, scope, STEPS)).toEqual({
+      keys: expected,
+      inside: [],
+      unchecked: [],
+    });
+  });
+
+  it('goes inside an item key not named nested, and inside a nested key', () => {
+    expect(pathRefs('$.items[*].steps[*].state', 'record')?.inside).toEqual([
+      i('steps'),
+    ]);
+    expect(
+      pathRefs('$.items[*].steps[*].state.code', 'record', STEPS)?.inside,
+    ).toEqual([n('steps.state')]);
+    expect(pathRefs('$.items[*].steps.x', 'record', STEPS)?.unchecked).toEqual([
+      'a selector past the known keys',
+    ]);
   });
 
   it('is undefined for a path that does not parse', () => {

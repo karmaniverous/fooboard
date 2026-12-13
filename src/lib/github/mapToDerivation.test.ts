@@ -38,8 +38,28 @@ const baseJob: Job = {
   conclusion: 'success',
   started_at: '2026-10-16T00:00:00Z',
   completed_at: '2026-10-16T00:01:00Z',
-  html_url: 'https://github.com/acme/api-core/actions/runs/1/jobs/5',
+  html_url: 'https://github.com/acme/api-core/actions/runs/1/job/5',
   run_attempt: 1,
+  // Recorded from a jobs response, trimmed and anonymised.
+  steps: [
+    {
+      name: 'Set up job',
+      status: 'completed',
+      conclusion: 'success',
+      number: 1,
+      started_at: '2026-10-16T00:00:01Z',
+      completed_at: '2026-10-16T00:00:02Z',
+    },
+    {
+      name: 'Deploy',
+      status: 'in_progress',
+      conclusion: null,
+      number: 2,
+      started_at: '2026-10-16T00:00:02Z',
+      completed_at: null,
+    },
+    { name: 'Post Deploy', status: 'pending', conclusion: null, number: 9 },
+  ],
 };
 
 describe('mapWorkflowRun', () => {
@@ -89,6 +109,51 @@ describe('mapWorkflowJob', () => {
 
   it('falls back to an empty link when GitHub omits html_url', () => {
     expect(mapWorkflowJob({ ...baseJob, html_url: null }).htmlUrl).toBe('');
+  });
+
+  it('maps each step as a job, linked to the job anchored at the step', () => {
+    expect(mapWorkflowJob(baseJob).steps).toEqual([
+      {
+        name: 'Set up job',
+        number: 1,
+        status: 'completed',
+        conclusion: 'success',
+        startedAt: '2026-10-16T00:00:01Z',
+        completedAt: '2026-10-16T00:00:02Z',
+        htmlUrl: `${baseJob.html_url ?? ''}#step:1:1`,
+      },
+      {
+        name: 'Deploy',
+        number: 2,
+        status: 'in_progress',
+        conclusion: null,
+        startedAt: '2026-10-16T00:00:02Z',
+        completedAt: null,
+        htmlUrl: `${baseJob.html_url ?? ''}#step:2:1`,
+      },
+      {
+        name: 'Post Deploy',
+        number: 9,
+        status: 'pending',
+        conclusion: null,
+        startedAt: null,
+        completedAt: null,
+        htmlUrl: `${baseJob.html_url ?? ''}#step:9:1`,
+      },
+    ]);
+  });
+
+  it('gives steps an empty link when the job has none (Decision 129.4)', () => {
+    const steps = mapWorkflowJob({ ...baseJob, html_url: null }).steps;
+    expect(steps.map((s) => s.htmlUrl)).toEqual(['', '', '']);
+  });
+
+  it('maps an unknown step status and conclusion as a job', () => {
+    const [step] = mapWorkflowJob({
+      ...baseJob,
+      steps: [{ name: 'x', number: 1, status: 'new', conclusion: 'odd' }],
+    }).steps;
+    expect(step).toMatchObject({ status: 'queued', conclusion: null });
   });
 });
 

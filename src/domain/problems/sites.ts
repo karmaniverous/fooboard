@@ -12,7 +12,7 @@ import {
   PROVIDER_LABELS,
   PROVIDERS,
 } from '@/domain/config/providers';
-import type { NamedKey } from '@/domain/rules/pathKeys';
+import type { PathScope } from '@/domain/rules/pathKeys';
 import type { Rule } from '@/domain/rules/schema';
 import { heldSettings, type SettingsPlace } from '@/domain/settings/places';
 import { rowsUnder } from '@/domain/settings/reads';
@@ -28,7 +28,7 @@ export interface RuleSite {
   provider: Provider;
   rule: Rule | undefined;
   /** What `$` is for the rule. */
-  scope: NamedKey['scope'];
+  scope: PathScope;
   /** Keyed by source at a level several sources share: the rows that
    * level reaches (every row for the dashboard and columns). */
   sharedBy?: readonly string[];
@@ -83,7 +83,7 @@ export function ruleSites(d: Dashboard): RuleSite[] {
       target: EditTarget,
       what: string,
       rule: Rule | undefined,
-      scope: NamedKey['scope'],
+      scope: PathScope,
       sharedBy: readonly string[] = all,
     ) => {
       sites.push({

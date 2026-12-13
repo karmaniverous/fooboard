@@ -54,6 +54,7 @@ export function makeJob(
     completedAt: '2026-10-01T00:02:00Z',
     htmlUrl: `https://github.com/acme/api-core/actions/runs/1/job/${String(id)}`,
     ...overrides,
+    steps: overrides.steps ?? [],
   };
 }
 

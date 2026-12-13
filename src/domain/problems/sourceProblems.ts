@@ -7,7 +7,11 @@
  *
  * @module
  */
-import type { KeyDef, SourceRule } from '@/domain/model/sourceRule';
+import {
+  isNestedKey,
+  type ItemKeyDef,
+  type SourceRule,
+} from '@/domain/model/sourceRule';
 import { ruleProblems } from '@/domain/rules/check';
 import { compilePath } from '@/domain/rules/path';
 import type { SettingsPlace } from '@/domain/settings/places';
@@ -15,31 +19,46 @@ import type { Settings } from '@/domain/settings/schema';
 
 import { levelOfPlace, type Problem, problem } from './problem';
 
-/** Problems in one list of keys. */
-function keyProblems(keys: readonly KeyDef[], noun: string): string[] {
-  return keys.flatMap((k) =>
-    k.translations.flatMap((t) => {
-      const rules = ruleProblems(t.rule).map((m) => `${noun} ${k.name}: ${m}`);
+/** Problems in one list of keys, each named by `label` (a nested key's
+ * path and its own keys too, named after it: `item key steps.state`). */
+function keyProblems(
+  keys: readonly ItemKeyDef[],
+  label: (name: string) => string,
+): string[] {
+  return keys.flatMap((k) => {
+    if (isNestedKey(k)) {
+      const path = compilePath(k.items.path);
+      const own = keyProblems(k.items.keys, (n) => label(`${k.name}.${n}`));
+      return path.ok
+        ? own
+        : [`${label(k.name)} path ${k.items.path}: ${path.message}`, ...own];
+    }
+    return k.translations.flatMap((t) => {
+      const rules = ruleProblems(t.rule).map((m) => `${label(k.name)}: ${m}`);
       if (!('copy' in t)) return rules;
       const path = compilePath(t.copy);
       return path.ok
         ? rules
-        : [...rules, `${noun} ${k.name} copies ${t.copy}: ${path.message}`];
-    }),
-  );
+        : [...rules, `${label(k.name)} copies ${t.copy}: ${path.message}`];
+    });
+  });
 }
+
+/** Labels for record and item keys. */
+const recordKey = (name: string) => `key ${name}`;
+const itemKey = (name: string) => `item key ${name}`;
 
 /** Every problem `source` has on its own. */
 export function sourceRuleProblems(source: SourceRule): Problem[] {
   const messages = [
-    ...keyProblems(source.keys, 'key'),
+    ...keyProblems(source.keys, recordKey),
     ...ruleProblems(source.keep).map((m) => `keep rule: ${m}`),
   ];
   if (source.items) {
     const path = compilePath(source.items.path);
     if (!path.ok)
       messages.push(`items path ${source.items.path}: ${path.message}`);
-    messages.push(...keyProblems(source.items.keys, 'item key'));
+    messages.push(...keyProblems(source.items.keys, itemKey));
   }
   if (!source.keys.some((k) => k.name === source.order))
     messages.push(

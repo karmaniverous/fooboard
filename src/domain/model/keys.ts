@@ -24,12 +24,17 @@ export const RESERVED_KEYS = {
 export const RECORD_KEYS = { items: 'items', raw: '_raw' } as const;
 
 /** The other keys the built-in source rules give: a GitHub run's workflow
- * and event, a job's name, and the conformed `state`. */
+ * and event, a job's name and steps, a step's number and times, and the
+ * conformed `state`. */
 export const BUILTIN_KEYS = {
   workflow: 'workflow',
   event: 'event',
   name: 'name',
   state: 'state',
+  steps: 'steps',
+  number: 'number',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
 } as const;
 
 /** The conformed `state` values the built-in source rules give. */
