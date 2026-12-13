@@ -2,7 +2,8 @@
  * The settings editor (spec.md §3.11, Decisions 51–53): the only
  * component that edits the settings fields, at every level. Given a
  * place, it lists every field settable there in the fixed order (GitHub
- * token, AWS key, then each source's status set and item rule), each an
+ * token, AWS key, then each source's status set, item rule and reader
+ * settings), each an
  * entry showing its value, origin, shadows and marks. It reads the
  * place's object and what it inherits itself, so a caller passes only
  * where it is; each change hands the whole dashboard to `onChange`,

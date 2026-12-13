@@ -1,6 +1,7 @@
 /**
  * One GitHub row derived from the cache (spec.md §3.1, §2.3): its repo's
- * runs pages (page 1, then each next page while the window needs it),
+ * runs pages (page 1, then each next page while the row's *Runs per
+ * repo* needs it),
  * then per cell a walk over the candidates newest first. A run that
  * passes the cell's record and stage rules needs its jobs: the walk asks
  * for the jobs of up to `COLD_CANDIDATES_PER_STAGE` runs it can't judge
@@ -28,6 +29,7 @@ import {
 import type { SourceRuleOf } from '@/domain/model/sourceRule';
 import type { Problem } from '@/domain/problems/problem';
 import { evaluateRule } from '@/domain/rules/check';
+import type { GithubReading } from '@/domain/settings/reader';
 import { type Fetched, pagesFor, type WorkflowRun } from '@/lib/github';
 import { githubSnapshot, type Snapshot } from '@/query/cache';
 import {
@@ -70,6 +72,8 @@ export interface GithubContext extends RefreshClock {
   source: SourceRuleOf<'github'>;
   stages: readonly Stage[];
   rulesFor: (row: GithubRow, stageId: string) => CellRules;
+  /** What a row reads: its reader settings (0.4.0, Decision 129). */
+  readingOf: (row: GithubRow) => GithubReading;
   overBudget: boolean;
   /** A row's boost interval, if it is boosted (spec 0.2.0 §3.H). */
   boostOf: (rowId: string) => number | undefined;
@@ -85,8 +89,9 @@ interface RunsPages {
   requests: Extract<GithubRequest, { call: 'runs' }>[];
 }
 
-/** The repo's runs pages that have landed, and the requests to observe. */
-export function runsPages(ctx: GithubContext): RunsPages {
+/** The repo's runs pages that have landed, up to those holding `runs`
+ * runs, and the requests to observe. */
+export function runsPages(ctx: GithubContext, runs: number): RunsPages {
   const pages: Fetched<WorkflowRun[]>[] = [];
   const requests: RunsPages['requests'] = [];
   const first = githubSnapshot(ctx.client, ctx.credentialId, {
@@ -94,7 +99,7 @@ export function runsPages(ctx: GithubContext): RunsPages {
     repo: ctx.repo,
     page: 1,
   });
-  for (let page = 1; page <= pagesFor(ctx.source.reader.runs); page += 1) {
+  for (let page = 1; page <= pagesFor(runs); page += 1) {
     const request = { call: 'runs', repo: ctx.repo, page } as const;
     requests.push(request);
     const data =
@@ -203,7 +208,8 @@ export function deriveGithubRow(
   ctx: GithubContext,
   row: GithubRow,
 ): RowDerivation {
-  const runs = runsPages(ctx);
+  const reading = ctx.readingOf(row);
+  const runs = runsPages(ctx, reading.runsPerRepo);
   const setFor = (stageId: string) => ctx.rulesFor(row, stageId).set;
   const boost = ctx.boostOf(row.id);
   const rootNeeds = (active: boolean): Need[] =>
@@ -224,7 +230,7 @@ export function deriveGithubRow(
   const firstPage = runs.first.data;
   if (!firstPage) return { cells: {}, needs: rootNeeds(false), problems: [] };
 
-  const candidates = githubCandidates(ctx.source, runs.pages);
+  const candidates = githubCandidates(ctx.source, reading, runs.pages);
   const needs: Need[] = [];
   const problems: Problem[] = [];
   const derived: Record<string, CellView> = {};

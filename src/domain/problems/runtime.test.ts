@@ -1,21 +1,17 @@
 /**
  * Tests for problems found while reading: translation problems grouped by
- * key with a count and a sample, and the dismissable window hint.
+ * key with a count and a sample, and the dismissable window hint naming
+ * the row's own reader setting and fixed in the row's settings.
  *
  * @module
  */
 import { describe, expect, it } from 'vitest';
 
-import {
-  BUILTIN_SOURCES,
-  builtinSourceFor,
-} from '@/domain/model/builtinSources';
-import {
-  DEFAULT_AMPLIFY_JOBS_PER_BRANCH,
-  DEFAULT_GITHUB_RUNS,
-} from '@/domain/model/sourceRule';
+import { BUILTIN_SOURCES } from '@/domain/model/builtinSources';
 
+import { problem } from './problem';
 import {
+  isWindowHint,
   readLimit,
   SAMPLE_LENGTH,
   translationProblems,
@@ -68,29 +64,53 @@ describe('translation problem samples', () => {
 });
 
 describe('windowHint', () => {
-  it('marks the empty cell, is fixed on the Sources tab and can be dismissed', () => {
-    const source = builtinSourceFor('github');
-    const hint = windowHint({ rowId: 'web', stageId: 'dev' }, source);
+  it("marks the empty cell, names the row's own Runs per repo, is fixed in the row's settings and can be dismissed", () => {
+    const hint = windowHint(
+      { rowId: 'web', stageId: 'dev' },
+      { provider: 'github', runsPerRepo: 200 },
+    );
     expect(hint).toMatchObject({
       level: { kind: 'cell', rowId: 'web', stageId: 'dev' },
-      target: { kind: 'source', provider: 'github' },
+      target: {
+        kind: 'settings',
+        place: { level: 'row', rowId: 'web' },
+        field: 'runsPerRepo',
+      },
       dismissable: true,
     });
-    expect(hint.message).toContain(`read ${readLimit(source)},`);
+    expect(hint.message).toContain('read 200 runs,');
+    expect(hint.message).toContain("the row's settings (Runs per repo)");
+    expect(isWindowHint(hint)).toBe(true);
   });
 
-  it('names what each source reads', () => {
-    const github = builtinSourceFor('github');
-    const amplify = builtinSourceFor('amplify');
-    expect(readLimit(github)).toBe(`${String(DEFAULT_GITHUB_RUNS)} runs`);
-    expect(
-      readLimit({ ...github, reader: { ...github.reader, runs: 7 } }),
-    ).toBe('7 runs');
-    expect(readLimit(amplify)).toBe(
-      `${String(DEFAULT_AMPLIFY_JOBS_PER_BRANCH)} jobs per branch`,
+  it("names an Amplify row's Jobs per branch", () => {
+    const hint = windowHint(
+      { rowId: 'site', stageId: 'prod' },
+      { provider: 'amplify', jobsPerBranch: 7 },
     );
-    expect(
-      windowHint({ rowId: 'site', stageId: 'prod' }, amplify).target,
-    ).toEqual({ kind: 'source', provider: 'amplify' });
+    expect(readLimit({ provider: 'amplify', jobsPerBranch: 7 })).toBe(
+      '7 jobs per branch',
+    );
+    expect(hint.message).toContain('read 7 jobs per branch,');
+    expect(hint.target).toEqual({
+      kind: 'settings',
+      place: { level: 'row', rowId: 'site' },
+      field: 'jobsPerBranch',
+    });
+  });
+
+  it('tells a window hint from other problems', () => {
+    const [translation] = translationProblems(github, [
+      { key: 'state', scope: 'record', kind: 'untranslated', sample: 1 },
+    ]);
+    expect(isWindowHint(translation)).toBe(false);
+    const settingsProblem = problem({ kind: 'row', id: 'web' }, 'x', true, {
+      target: {
+        kind: 'settings',
+        place: { level: 'row', rowId: 'web' },
+        field: 'runsPerRepo',
+      },
+    });
+    expect(isWindowHint(settingsProblem)).toBe(false);
   });
 });

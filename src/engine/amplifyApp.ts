@@ -1,9 +1,14 @@
 /**
  * One Amplify app read from the cache (spec.md §3.1, §2.3): its branch
- * list (a root query), then a jobs query for each branch the branch rule
- * chooses, the jobs translated into records once per landing and kept by
- * the source's `keep` rule. A failed read of the app affects only the
- * rows reading it. Pure.
+ * list (a root query), then a jobs query for each branch a row's branch
+ * rule chooses, reading its *Jobs per branch*, the jobs translated into
+ * records once per landing and kept by the source's `keep` rule. A
+ * failed read of the app affects only the rows reading it. Each state is
+ * cached by credential, app, source rule and reading (0.4.0 Design
+ * *Reader options as settings*, Decision 130.2), and reused only while
+ * the queries it was built from hold the same landed data, so rows with
+ * equal reader settings share one read and an edited source rule or a
+ * newly landed page never serves a stale state. Pure.
  *
  * @module
  */
@@ -15,12 +20,21 @@ import { asJson } from '@/domain/model/json';
 import type { SourceRuleOf } from '@/domain/model/sourceRule';
 import type { KeyProblem, RecordDoc } from '@/domain/model/translate';
 import { evaluateRule } from '@/domain/rules/check';
+import {
+  type AmplifyReading,
+  amplifyReadingKey,
+} from '@/domain/settings/reader';
 import { amplifyTranslate } from '@/domain/statuses/documents';
 import {
+  appKey,
   chosenBranches,
   type ResolvedAmplifySource,
 } from '@/lib/amplify/rowJobs';
-import { amplifySnapshot } from '@/query/cache';
+import {
+  type AmplifyData,
+  amplifySnapshot,
+  type Snapshot,
+} from '@/query/cache';
 import type { AmplifyRequest } from '@/query/keys';
 
 import { type FailureOutcome, failureOutcome } from './providerOutcome';
@@ -84,15 +98,73 @@ function translated(
   return out;
 }
 
-/** The state of app `app` in the cache. */
+/** What a state was built from: each query's landed data, failure and
+ * landing time, in order. */
+type Inputs = unknown[];
+
+const inputsOf = (snapshots: readonly Snapshot<unknown>[]): Inputs =>
+  snapshots.flatMap((s) => [s.data, s.failed, s.error, s.updatedAt]);
+
+const sameInputs = (a: Inputs, b: Inputs) =>
+  a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** Per source rule, the latest state per app and reading. */
+const states = new WeakMap<
+  AmplifySource,
+  Map<string, { inputs: Inputs; out: AppState }>
+>();
+
+/** The state of app `app` in the cache, read by a row reading
+ * `reading`. */
 export function appState(
   client: QueryClient,
   app: ResolvedAmplifySource,
   source: AmplifySource,
+  reading: AmplifyReading,
+): AppState {
+  const { credentialId, region, appId } = app;
+  const list = amplifySnapshot(client, credentialId, {
+    call: 'branches',
+    region,
+    appId,
+  });
+  const names = list.data
+    ? chosenBranches(list.data.data, reading.branchRule)
+    : [];
+  const max = reading.jobsPerBranch;
+  const reads = names.map((branch) => ({
+    branch,
+    read: amplifySnapshot(client, credentialId, {
+      call: 'jobs',
+      region,
+      appId,
+      branch,
+      max,
+    }),
+  }));
+  const inputs = inputsOf([list, ...reads.map((r) => r.read)]);
+  const cache =
+    states.get(source) ?? new Map<string, { inputs: Inputs; out: AppState }>();
+  states.set(source, cache);
+  const key = JSON.stringify([appKey(app), amplifyReadingKey(reading)]);
+  const hit = cache.get(key);
+  if (hit && sameInputs(hit.inputs, inputs)) return hit.out;
+  const out = buildState(app, source, max, list, reads);
+  cache.set(key, { inputs, out });
+  return out;
+}
+
+/** An app's state from its branch list `list` and the jobs `reads` of
+ * the branches its reading chose. */
+function buildState(
+  app: ResolvedAmplifySource,
+  source: AmplifySource,
+  max: number,
+  list: Snapshot<AmplifyData['branches']>,
+  reads: readonly { branch: string; read: Snapshot<AmplifyData['jobs']> }[],
 ): AppState {
   const { credentialId, region, appId } = app;
   const branchesRequest = { call: 'branches', region, appId } as const;
-  const list = amplifySnapshot(client, credentialId, branchesRequest);
   const state: AppState = {
     credentialId,
     requests: [branchesRequest],
@@ -108,22 +180,19 @@ export function appState(
   if (listFailure) return { ...state, failure: listFailure };
   if (!list.data) return state;
   state.branches = list.data.data.map((b) => asJson(b));
-  const max = source.reader.jobsPerBranch;
   let complete = true;
-  for (const branch of chosenBranches(list.data.data, source.reader)) {
-    const request = { call: 'jobs', region, appId, branch, max } as const;
-    state.requests.push(request);
-    const jobs = amplifySnapshot(client, credentialId, request);
-    const failure = failureOutcome(jobs.failed, jobs.error);
+  for (const { branch, read } of reads) {
+    state.requests.push({ call: 'jobs', region, appId, branch, max });
+    const failure = failureOutcome(read.failed, read.error);
     if (failure) return { ...state, failure };
-    if (!jobs.data) {
+    if (!read.data) {
       complete = false;
       continue;
     }
-    const found = translated(app, branch, jobs.data.data, source);
+    const found = translated(app, branch, read.data.data, source);
     state.records.push(...found.records);
     state.keyProblems.push(...found.keyProblems);
-    const full = jobs.data.data.length >= max;
+    const full = read.data.data.length >= max;
     state.readBranches.push({ name: branch, full });
     state.full ||= full;
   }

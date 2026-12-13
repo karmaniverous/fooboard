@@ -1,7 +1,7 @@
 /**
- * Tests for a dashboard's own source rule: its name, items path and what
- * the GitHub reader asks for, clamped to the reader's limits, with the
- * request cost it implies.
+ * Tests for a dashboard's own source rule: its name and items path, and
+ * no reader options (they are settings since data model v9, Decision
+ * 115).
  *
  * @module
  */
@@ -9,13 +9,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { builtinSourceFor } from '@/domain/model/builtinSources';
-import {
-  DEFAULT_GITHUB_RUNS,
-  MAX_GITHUB_RUNS,
-  MIN_READ,
-  type SourceRule,
-} from '@/domain/model/sourceRule';
-import { GITHUB_PER_PAGE } from '@/lib/github';
+import type { SourceRule } from '@/domain/model/sourceRule';
 import { OPEN_ITEM } from '@/test/openItem';
 
 import { CustomSourceEditor } from './CustomSourceEditor';
@@ -43,46 +37,23 @@ const commit = (label: string, value: string) => {
 };
 
 describe('CustomSourceEditor', () => {
-  it('clamps runs per repo to the reader limits and ignores non-numbers', () => {
+  it.each([builtinSourceFor('github'), builtinSourceFor('amplify')])(
+    'offers no reader options for a $provider rule',
+    (rule) => {
+      setup(rule);
+      for (const label of [
+        'Runs per repo',
+        'Skip pull-request runs',
+        'Jobs per branch',
+      ])
+        expect(screen.queryByLabelText(label)).toBeNull();
+      expect(screen.queryByText('What to read')).toBeNull();
+      expect(screen.queryByText(/request per repo per poll/)).toBeNull();
+    },
+  );
+
+  it('renames, and ignores an empty items path', () => {
     const onChange = setup();
-    commit('Runs per repo', String(MAX_GITHUB_RUNS + 1));
-    expect(onChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        reader: { ...github.reader, runs: MAX_GITHUB_RUNS },
-      }),
-    );
-    commit('Runs per repo', '0');
-    expect(onChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        reader: { ...github.reader, runs: MIN_READ },
-      }),
-    );
-    onChange.mockClear();
-    commit('Runs per repo', 'lots');
-    expect(onChange).not.toHaveBeenCalled();
-  });
-
-  it('says how many requests a poll makes per repo', () => {
-    setup();
-    expect(screen.getByText('1 request per repo per poll')).toBeInTheDocument();
-  });
-
-  it('counts a page of requests per GITHUB_PER_PAGE runs', () => {
-    const runs = GITHUB_PER_PAGE * 2 + 1;
-    setup({ ...github, reader: { ...github.reader, runs } });
-    expect(
-      screen.getByText('3 requests per repo per poll'),
-    ).toBeInTheDocument();
-  });
-
-  it('toggles pull-request runs, renames, and ignores an empty items path', () => {
-    const onChange = setup();
-    fireEvent.click(screen.getByLabelText('Skip pull-request runs'));
-    expect(onChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        reader: { excludePullRequests: false, runs: DEFAULT_GITHUB_RUNS },
-      }),
-    );
     commit('Source rule name', 'Mine');
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ name: 'Mine' }),

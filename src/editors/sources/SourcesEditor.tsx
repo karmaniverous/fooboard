@@ -1,10 +1,12 @@
 /**
  * The Sources tab (spec.md A§4.3.7): the source rule each source uses,
  * from the built-ins and the dashboard's own. *Customise* copies the
- * chosen rule into one the dashboard owns, to edit: which records to keep
- * and what the reader asks for (keys and items are edited from the
- * record's raw data). Problems fixed here (translation problems, window
- * hints) are listed at the top.
+ * chosen rule into one the dashboard owns, to edit: its keys and items
+ * (edited from the record's raw data) and which records to keep. What a
+ * row reads is a setting (data model v9, Decision 115): a note points to
+ * the settings that hold it. The problems listed at the top are this
+ * tab's (translation problems) and the window hints, each hint linking
+ * to its row's settings, where more is read.
  *
  * @module
  */
@@ -17,7 +19,7 @@ import {
   PROVIDERS,
 } from '@/domain/config/providers';
 import { BUILTIN_SOURCES } from '@/domain/model/builtinSources';
-import type { Problem } from '@/domain/problems/problem';
+import type { EditTarget, Problem } from '@/domain/problems/problem';
 
 import { useAccordion } from '../useAccordion';
 import {
@@ -34,15 +36,27 @@ const optionsFor = (dashboard: Dashboard, provider: Provider) =>
     .filter((s) => s.provider === provider)
     .map((s) => ({ value: s.id, label: s.name }));
 
+/** Where the reader settings' note opens: the dashboard's *Runs per
+ * repo*, the first of them. */
+const READER_SETTINGS: EditTarget = {
+  kind: 'settings',
+  place: { level: 'dashboard' },
+  field: 'runsPerRepo',
+};
+
 export function SourcesEditor({
   dashboard,
   onChange,
   hints = [],
+  onOpen,
 }: {
   dashboard: Dashboard;
   onChange: (dashboard: Dashboard) => void;
-  /** Problems fixed on this tab (window hints, translation problems). */
+  /** Problems listed on this tab (translation problems, window hints). */
   hints?: readonly Problem[];
+  /** Open the editor at another item (a hint's row settings, the reader
+   * settings); absent outside the dashboard editor. */
+  onOpen?: (target: EditTarget) => void;
 }): React.JSX.Element {
   // A custom rule's editor-item key is its source's, while it is chosen.
   const accordion = useAccordion(
@@ -60,14 +74,47 @@ export function SourcesEditor({
         A source rule turns a source&apos;s data into records the other rules
         test.
       </p>
+      <p className="text-xs text-muted-foreground">
+        What a row reads (<em>Runs per repo</em>,{' '}
+        <em>Skip pull-request runs</em>, <em>Jobs per branch</em> and the branch
+        rule) is in the settings of the dashboard, a row group or a row, not in
+        the source rule.{' '}
+        {onOpen && (
+          <Button
+            variant="link"
+            className="h-auto p-0 text-xs underline"
+            onClick={() => {
+              onOpen(READER_SETTINGS);
+            }}
+          >
+            Open the dashboard&apos;s reader settings
+          </Button>
+        )}
+      </p>
       {hints.length > 0 && (
         <ul
           aria-label="Source problems"
           className="flex flex-col gap-1 rounded-md border border-status-started p-2 text-xs"
         >
-          {hints.map((h) => (
-            <li key={h.id}>{h.message}</li>
-          ))}
+          {hints.map((h) => {
+            const target = h.target;
+            return (
+              <li key={h.id} className="flex flex-wrap items-baseline gap-2">
+                <span>{h.message}</span>
+                {onOpen && target?.kind === 'settings' && (
+                  <Button
+                    variant="link"
+                    className="h-auto p-0 text-xs underline"
+                    onClick={() => {
+                      onOpen(target);
+                    }}
+                  >
+                    Open the row&apos;s settings
+                  </Button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
       {PROVIDERS.map((provider) => {

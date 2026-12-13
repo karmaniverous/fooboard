@@ -17,7 +17,10 @@ import {
   SourceRefsSchema,
   sourceRuleReferenceIssues,
 } from '@/domain/model/sources';
-import { rowSettingsIssues } from '@/domain/settings/integrity';
+import {
+  columnSettingsIssues,
+  rowSettingsIssues,
+} from '@/domain/settings/integrity';
 import { statusSetReferenceIssues } from '@/domain/statuses/resolve';
 
 import { credentialReferenceIssues } from './credentialRefs';
@@ -144,6 +147,7 @@ export const DashboardSchema = z
       ...duplicateStages,
       ...credentialReferenceIssues(dashboard),
       ...dashboard.rows.flatMap((row, index) => rowSettingsIssues(row, index)),
+      ...columnSettingsIssues(dashboard),
       ...statusSetReferenceIssues(dashboard),
       ...sourceRuleReferenceIssues(dashboard),
       ...groupIssues(dashboard.rowGroups, dashboard.rows, 'rowGroups', 'row'),

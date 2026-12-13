@@ -4,7 +4,9 @@
  * first whose rule matches gives the value, or copies one from a path; a
  * translation with no checks is a catch-all). A source rule may say where
  * the raw data's items are and how to translate each, which records to
- * keep, which key orders records, and what its reader asks for.
+ * keep and which key orders records. What a row reads (runs per repo,
+ * jobs per branch, which branches) is a setting, not part of the rule
+ * (data model v9, Decision 115: `domain/settings/reader.ts`).
  *
  * @module
  */
@@ -42,65 +44,9 @@ const base = {
   order: z.string().min(1),
 };
 
-/** The fewest runs or jobs a reader may ask for. */
-export const MIN_READ = 1;
-/** The most runs the GitHub reader may read per repo, and its default. */
-export const MAX_GITHUB_RUNS = 500;
-export const DEFAULT_GITHUB_RUNS = 100;
-/** The most jobs the Amplify reader may read per branch, and its default. */
-export const MAX_AMPLIFY_JOBS_PER_BRANCH = 100;
-export const DEFAULT_AMPLIFY_JOBS_PER_BRANCH = 20;
-
-/** What the GitHub reader asks for, by default. */
-const GITHUB_READER_DEFAULTS = {
-  excludePullRequests: true,
-  runs: DEFAULT_GITHUB_RUNS,
-};
-
-/** What the Amplify reader asks for, by default: every branch. */
-const AMPLIFY_READER_DEFAULTS = {
-  jobsPerBranch: DEFAULT_AMPLIFY_JOBS_PER_BRANCH,
-  branches: always,
-};
-
-/** What the GitHub reader asks for. */
-const GithubReaderSchema = z.object({
-  /** Filtered in the browser: the runs API can't exclude an event. */
-  excludePullRequests: z
-    .boolean()
-    .default(GITHUB_READER_DEFAULTS.excludePullRequests),
-  runs: z
-    .number()
-    .int()
-    .min(MIN_READ)
-    .max(MAX_GITHUB_RUNS)
-    .default(DEFAULT_GITHUB_RUNS),
-});
-
-/** What the Amplify reader asks for. */
-const AmplifyReaderSchema = z.object({
-  jobsPerBranch: z
-    .number()
-    .int()
-    .min(MIN_READ)
-    .max(MAX_AMPLIFY_JOBS_PER_BRANCH)
-    .default(DEFAULT_AMPLIFY_JOBS_PER_BRANCH),
-  /** Over one entry of Amplify's branch list; empty: every branch. */
-  branches: RuleSchema.default(always),
-});
-export type AmplifyReaderOptions = z.infer<typeof AmplifyReaderSchema>;
-
 export const SourceRuleSchema = z.discriminatedUnion('provider', [
-  z.object({
-    ...base,
-    provider: z.literal('github'),
-    reader: GithubReaderSchema.default(GITHUB_READER_DEFAULTS),
-  }),
-  z.object({
-    ...base,
-    provider: z.literal('amplify'),
-    reader: AmplifyReaderSchema.default(AMPLIFY_READER_DEFAULTS),
-  }),
+  z.object({ ...base, provider: z.literal('github') }),
+  z.object({ ...base, provider: z.literal('amplify') }),
 ]);
 export type SourceRule = z.infer<typeof SourceRuleSchema>;
 

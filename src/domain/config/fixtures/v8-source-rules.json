@@ -1,0 +1,3141 @@
+{
+  "schemaVersion": 8,
+  "dashboards": [
+    {
+      "id": "platform",
+      "name": "Platform",
+      "sourceRules": {
+        "github": "custom-github",
+        "amplify": "amplify"
+      },
+      "customSourceRules": [
+        {
+          "id": "custom-github",
+          "name": "GitHub (custom)",
+          "keys": [
+            {
+              "name": "workflow",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.workflowName",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.workflowName"
+                }
+              ]
+            },
+            {
+              "name": "event",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.event",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.event"
+                }
+              ]
+            },
+            {
+              "name": "branch",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.headBranch",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headBranch"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": []
+                  },
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "commit",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.headSha",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headSha"
+                }
+              ]
+            },
+            {
+              "name": "message",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.headCommitMessage",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headCommitMessage"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": []
+                  },
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "time",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.createdAt",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.createdAt"
+                }
+              ]
+            },
+            {
+              "name": "link",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.htmlUrl",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.htmlUrl"
+                }
+              ]
+            },
+            {
+              "name": "created",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.createdAt",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.createdAt"
+                }
+              ]
+            }
+          ],
+          "items": {
+            "path": "$.jobs[*]",
+            "keys": [
+              {
+                "name": "name",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.name",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.name"
+                  }
+                ]
+              },
+              {
+                "name": "state",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "{failure,timed_out,startup_failure}",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "failed"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "cancelled",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "cancelled"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.status",
+                          "operator": "glob",
+                          "value": "in_progress",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        },
+                        {
+                          "path": "$.conclusion",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": true
+                        }
+                      ]
+                    },
+                    "value": "running"
+                  },
+                  {
+                    "rule": {
+                      "combine": "or",
+                      "checks": [
+                        {
+                          "path": "$.status",
+                          "operator": "glob",
+                          "value": "{queued,waiting,pending,requested}",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        },
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "action_required",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "queued"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "success",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "succeeded"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "{skipped,neutral,stale}",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "skipped"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": []
+                    },
+                    "value": ""
+                  }
+                ]
+              },
+              {
+                "name": "time",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.completedAt",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.completedAt"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.startedAt",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.startedAt"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": []
+                    },
+                    "value": ""
+                  }
+                ]
+              },
+              {
+                "name": "link",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.htmlUrl",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.htmlUrl"
+                  }
+                ]
+              }
+            ]
+          },
+          "keep": {
+            "combine": "and",
+            "checks": []
+          },
+          "order": "created",
+          "provider": "github",
+          "reader": {
+            "excludePullRequests": true,
+            "runs": 200
+          }
+        }
+      ],
+      "settings": {
+        "hiddenPolling": {
+          "periodMs": 300000,
+          "rampFactor": 0.25
+        },
+        "requestsInFlight": {
+          "github": 10,
+          "aws": 10
+        }
+      },
+      "rows": [
+        {
+          "type": "github",
+          "id": "api",
+          "displayName": "api",
+          "repo": "acme/api"
+        }
+      ]
+    },
+    {
+      "id": "tooling",
+      "name": "Tooling",
+      "sourceRules": {
+        "github": "custom-github",
+        "amplify": "amplify"
+      },
+      "customSourceRules": [
+        {
+          "id": "custom-github",
+          "name": "GitHub (custom)",
+          "keys": [
+            {
+              "name": "workflow",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.workflowName",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.workflowName"
+                }
+              ]
+            },
+            {
+              "name": "event",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.event",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.event"
+                }
+              ]
+            },
+            {
+              "name": "branch",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.headBranch",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headBranch"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": []
+                  },
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "commit",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.headSha",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headSha"
+                }
+              ]
+            },
+            {
+              "name": "message",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.headCommitMessage",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headCommitMessage"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": []
+                  },
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "time",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.createdAt",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.createdAt"
+                }
+              ]
+            },
+            {
+              "name": "link",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.htmlUrl",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.htmlUrl"
+                }
+              ]
+            },
+            {
+              "name": "created",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.createdAt",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.createdAt"
+                }
+              ]
+            },
+            {
+              "name": "actor",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.actor",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.actor"
+                }
+              ]
+            }
+          ],
+          "items": {
+            "path": "$.jobs[*]",
+            "keys": [
+              {
+                "name": "name",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.name",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.name"
+                  }
+                ]
+              },
+              {
+                "name": "state",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "{failure,timed_out,startup_failure}",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "failed"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "cancelled",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "cancelled"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.status",
+                          "operator": "glob",
+                          "value": "in_progress",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        },
+                        {
+                          "path": "$.conclusion",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": true
+                        }
+                      ]
+                    },
+                    "value": "running"
+                  },
+                  {
+                    "rule": {
+                      "combine": "or",
+                      "checks": [
+                        {
+                          "path": "$.status",
+                          "operator": "glob",
+                          "value": "{queued,waiting,pending,requested}",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        },
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "action_required",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "queued"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "success",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "succeeded"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "{skipped,neutral,stale}",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "skipped"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": []
+                    },
+                    "value": ""
+                  }
+                ]
+              },
+              {
+                "name": "time",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.completedAt",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.completedAt"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.startedAt",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.startedAt"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": []
+                    },
+                    "value": ""
+                  }
+                ]
+              },
+              {
+                "name": "link",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.htmlUrl",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.htmlUrl"
+                  }
+                ]
+              }
+            ]
+          },
+          "keep": {
+            "combine": "and",
+            "checks": []
+          },
+          "order": "created",
+          "provider": "github",
+          "reader": {
+            "excludePullRequests": false,
+            "runs": 300
+          }
+        }
+      ],
+      "settings": {
+        "hiddenPolling": {
+          "periodMs": 300000,
+          "rampFactor": 0.25
+        },
+        "requestsInFlight": {
+          "github": 10,
+          "aws": 10
+        }
+      },
+      "rows": [
+        {
+          "type": "github",
+          "id": "api",
+          "displayName": "api",
+          "repo": "acme/api"
+        }
+      ]
+    },
+    {
+      "id": "docs",
+      "name": "Docs",
+      "sourceRules": {
+        "github": "hand",
+        "amplify": "amplify"
+      },
+      "customSourceRules": [
+        {
+          "id": "copy",
+          "name": "GitHub (copy)",
+          "keys": [
+            {
+              "name": "workflow",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.workflowName",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.workflowName"
+                }
+              ]
+            },
+            {
+              "name": "event",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.event",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.event"
+                }
+              ]
+            },
+            {
+              "name": "branch",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.headBranch",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headBranch"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": []
+                  },
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "commit",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.headSha",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headSha"
+                }
+              ]
+            },
+            {
+              "name": "message",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.headCommitMessage",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headCommitMessage"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": []
+                  },
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "time",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.createdAt",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.createdAt"
+                }
+              ]
+            },
+            {
+              "name": "link",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.htmlUrl",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.htmlUrl"
+                }
+              ]
+            },
+            {
+              "name": "created",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.createdAt",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.createdAt"
+                }
+              ]
+            }
+          ],
+          "items": {
+            "path": "$.jobs[*]",
+            "keys": [
+              {
+                "name": "name",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.name",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.name"
+                  }
+                ]
+              },
+              {
+                "name": "state",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "{failure,timed_out,startup_failure}",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "failed"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "cancelled",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "cancelled"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.status",
+                          "operator": "glob",
+                          "value": "in_progress",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        },
+                        {
+                          "path": "$.conclusion",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": true
+                        }
+                      ]
+                    },
+                    "value": "running"
+                  },
+                  {
+                    "rule": {
+                      "combine": "or",
+                      "checks": [
+                        {
+                          "path": "$.status",
+                          "operator": "glob",
+                          "value": "{queued,waiting,pending,requested}",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        },
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "action_required",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "queued"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "success",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "succeeded"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "{skipped,neutral,stale}",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "skipped"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": []
+                    },
+                    "value": ""
+                  }
+                ]
+              },
+              {
+                "name": "time",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.completedAt",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.completedAt"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.startedAt",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.startedAt"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": []
+                    },
+                    "value": ""
+                  }
+                ]
+              },
+              {
+                "name": "link",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.htmlUrl",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.htmlUrl"
+                  }
+                ]
+              }
+            ]
+          },
+          "keep": {
+            "combine": "and",
+            "checks": []
+          },
+          "order": "created",
+          "provider": "github",
+          "reader": {
+            "excludePullRequests": true,
+            "runs": 400
+          }
+        },
+        {
+          "id": "hand",
+          "name": "Hand-written",
+          "provider": "github",
+          "keys": [
+            {
+              "name": "workflow",
+              "translations": [
+                {
+                  "rule": {
+                    "checks": [
+                      {
+                        "path": "$.run.workflowName",
+                        "operator": "exists"
+                      }
+                    ]
+                  },
+                  "copy": "$.run.workflowName"
+                }
+              ]
+            },
+            {
+              "name": "event",
+              "translations": [
+                {
+                  "rule": {
+                    "checks": [
+                      {
+                        "path": "$.run.event",
+                        "operator": "exists"
+                      }
+                    ]
+                  },
+                  "copy": "$.run.event"
+                }
+              ]
+            },
+            {
+              "name": "branch",
+              "translations": [
+                {
+                  "rule": {
+                    "checks": [
+                      {
+                        "path": "$.run.headBranch",
+                        "operator": "exists"
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headBranch"
+                },
+                {
+                  "rule": {},
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "commit",
+              "translations": [
+                {
+                  "rule": {
+                    "checks": [
+                      {
+                        "path": "$.run.headSha",
+                        "operator": "exists"
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headSha"
+                }
+              ]
+            },
+            {
+              "name": "message",
+              "translations": [
+                {
+                  "rule": {
+                    "checks": [
+                      {
+                        "path": "$.run.headCommitMessage",
+                        "operator": "exists"
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headCommitMessage"
+                },
+                {
+                  "rule": {},
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "time",
+              "translations": [
+                {
+                  "rule": {
+                    "checks": [
+                      {
+                        "path": "$.run.createdAt",
+                        "operator": "exists"
+                      }
+                    ]
+                  },
+                  "copy": "$.run.createdAt"
+                }
+              ]
+            },
+            {
+              "name": "link",
+              "translations": [
+                {
+                  "rule": {
+                    "checks": [
+                      {
+                        "path": "$.run.htmlUrl",
+                        "operator": "exists"
+                      }
+                    ]
+                  },
+                  "copy": "$.run.htmlUrl"
+                }
+              ]
+            },
+            {
+              "name": "created",
+              "translations": [
+                {
+                  "rule": {
+                    "checks": [
+                      {
+                        "path": "$.run.createdAt",
+                        "operator": "exists"
+                      }
+                    ]
+                  },
+                  "copy": "$.run.createdAt"
+                }
+              ]
+            }
+          ],
+          "items": {
+            "path": "$.jobs[*]",
+            "keys": [
+              {
+                "name": "name",
+                "translations": [
+                  {
+                    "rule": {
+                      "checks": [
+                        {
+                          "path": "$.name",
+                          "operator": "exists"
+                        }
+                      ]
+                    },
+                    "copy": "$.name"
+                  }
+                ]
+              },
+              {
+                "name": "state",
+                "translations": [
+                  {
+                    "rule": {
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "value": "{failure,timed_out,startup_failure}"
+                        }
+                      ]
+                    },
+                    "value": "failed"
+                  },
+                  {
+                    "rule": {
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "value": "cancelled"
+                        }
+                      ]
+                    },
+                    "value": "cancelled"
+                  },
+                  {
+                    "rule": {
+                      "checks": [
+                        {
+                          "path": "$.status",
+                          "value": "in_progress"
+                        },
+                        {
+                          "path": "$.conclusion",
+                          "operator": "exists",
+                          "not": true
+                        }
+                      ]
+                    },
+                    "value": "running"
+                  },
+                  {
+                    "rule": {
+                      "combine": "or",
+                      "checks": [
+                        {
+                          "path": "$.status",
+                          "value": "{queued,waiting,pending,requested}"
+                        },
+                        {
+                          "path": "$.conclusion",
+                          "value": "action_required"
+                        }
+                      ]
+                    },
+                    "value": "queued"
+                  },
+                  {
+                    "rule": {
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "value": "success"
+                        }
+                      ]
+                    },
+                    "value": "succeeded"
+                  },
+                  {
+                    "rule": {
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "value": "{skipped,neutral,stale}"
+                        }
+                      ]
+                    },
+                    "value": "skipped"
+                  },
+                  {
+                    "rule": {},
+                    "value": ""
+                  }
+                ]
+              },
+              {
+                "name": "time",
+                "translations": [
+                  {
+                    "rule": {
+                      "checks": [
+                        {
+                          "path": "$.completedAt",
+                          "operator": "exists"
+                        }
+                      ]
+                    },
+                    "copy": "$.completedAt"
+                  },
+                  {
+                    "rule": {
+                      "checks": [
+                        {
+                          "path": "$.startedAt",
+                          "operator": "exists"
+                        }
+                      ]
+                    },
+                    "copy": "$.startedAt"
+                  },
+                  {
+                    "rule": {},
+                    "value": ""
+                  }
+                ]
+              },
+              {
+                "name": "link",
+                "translations": [
+                  {
+                    "rule": {
+                      "checks": [
+                        {
+                          "path": "$.htmlUrl",
+                          "operator": "exists"
+                        }
+                      ]
+                    },
+                    "copy": "$.htmlUrl"
+                  }
+                ]
+              }
+            ]
+          },
+          "order": "created",
+          "reader": {
+            "runs": 50
+          }
+        }
+      ],
+      "settings": {
+        "hiddenPolling": {
+          "periodMs": 300000,
+          "rampFactor": 0.25
+        },
+        "requestsInFlight": {
+          "github": 10,
+          "aws": 10
+        }
+      },
+      "rows": [
+        {
+          "type": "github",
+          "id": "api",
+          "displayName": "api",
+          "repo": "acme/api"
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "name": "Web",
+      "sourceRules": {
+        "github": "github",
+        "amplify": "custom-amplify"
+      },
+      "customSourceRules": [
+        {
+          "id": "custom-amplify",
+          "name": "Amplify (custom)",
+          "keys": [
+            {
+              "name": "branch",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.branch",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.branch"
+                }
+              ]
+            },
+            {
+              "name": "commit",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.commitId",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.job.commitId"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": []
+                  },
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "message",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.commitMessage",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.job.commitMessage"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": []
+                  },
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "time",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.endTime",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.job.endTime"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.startTime",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.job.startTime"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": []
+                  },
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "link",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.consoleUrl",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.consoleUrl"
+                }
+              ]
+            },
+            {
+              "name": "started",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.startTime",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.job.startTime"
+                }
+              ]
+            },
+            {
+              "name": "state",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.status",
+                        "operator": "glob",
+                        "value": "FAILED",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "value": "failed"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.status",
+                        "operator": "glob",
+                        "value": "{CANCELLED,CANCELLING}",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "value": "cancelled"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.status",
+                        "operator": "glob",
+                        "value": "RUNNING",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "value": "running"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.status",
+                        "operator": "glob",
+                        "value": "{PENDING,PROVISIONING,CREATED}",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "value": "queued"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.status",
+                        "operator": "glob",
+                        "value": "SUCCEED",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "value": "succeeded"
+                }
+              ]
+            }
+          ],
+          "keep": {
+            "combine": "and",
+            "checks": [
+              {
+                "path": "$.job.status",
+                "operator": "glob",
+                "value": "FAILED",
+                "ignoreCase": true,
+                "quantifier": "any",
+                "not": true
+              }
+            ]
+          },
+          "order": "started",
+          "provider": "amplify",
+          "reader": {
+            "jobsPerBranch": 50,
+            "branches": {
+              "combine": "or",
+              "checks": [
+                {
+                  "path": "$.branchName",
+                  "operator": "glob",
+                  "value": "main",
+                  "ignoreCase": true,
+                  "quantifier": "any",
+                  "not": false
+                },
+                {
+                  "path": "$.branchName",
+                  "operator": "glob",
+                  "value": "preview/*",
+                  "ignoreCase": true,
+                  "quantifier": "any",
+                  "not": false
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "settings": {
+        "hiddenPolling": {
+          "periodMs": 300000,
+          "rampFactor": 0.25
+        },
+        "requestsInFlight": {
+          "github": 10,
+          "aws": 10
+        }
+      },
+      "rows": [
+        {
+          "type": "amplify",
+          "id": "site",
+          "displayName": "site",
+          "repo": "acme/site"
+        }
+      ]
+    },
+    {
+      "id": "ops",
+      "name": "Ops",
+      "sourceRules": {
+        "github": "mine",
+        "amplify": "amp-copy"
+      },
+      "customSourceRules": [
+        {
+          "id": "mine",
+          "name": "Mine",
+          "keys": [
+            {
+              "name": "workflow",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.workflowName",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.workflowName"
+                }
+              ]
+            },
+            {
+              "name": "event",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.event",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.event"
+                }
+              ]
+            },
+            {
+              "name": "branch",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.headBranch",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headBranch"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": []
+                  },
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "commit",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.headSha",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headSha"
+                }
+              ]
+            },
+            {
+              "name": "message",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.headCommitMessage",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headCommitMessage"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": []
+                  },
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "time",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.createdAt",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.createdAt"
+                }
+              ]
+            },
+            {
+              "name": "link",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.htmlUrl",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.htmlUrl"
+                }
+              ]
+            },
+            {
+              "name": "created",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.createdAt",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.createdAt"
+                }
+              ]
+            },
+            {
+              "name": "actor",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.actor",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.actor"
+                }
+              ]
+            }
+          ],
+          "items": {
+            "path": "$.jobs[*]",
+            "keys": [
+              {
+                "name": "name",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.name",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.name"
+                  }
+                ]
+              },
+              {
+                "name": "state",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "{failure,timed_out,startup_failure}",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "failed"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "cancelled",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "cancelled"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.status",
+                          "operator": "glob",
+                          "value": "in_progress",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        },
+                        {
+                          "path": "$.conclusion",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": true
+                        }
+                      ]
+                    },
+                    "value": "running"
+                  },
+                  {
+                    "rule": {
+                      "combine": "or",
+                      "checks": [
+                        {
+                          "path": "$.status",
+                          "operator": "glob",
+                          "value": "{queued,waiting,pending,requested}",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        },
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "action_required",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "queued"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "success",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "succeeded"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "{skipped,neutral,stale}",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "skipped"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": []
+                    },
+                    "value": ""
+                  }
+                ]
+              },
+              {
+                "name": "time",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.completedAt",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.completedAt"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.startedAt",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.startedAt"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": []
+                    },
+                    "value": ""
+                  }
+                ]
+              },
+              {
+                "name": "link",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.htmlUrl",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.htmlUrl"
+                  }
+                ]
+              }
+            ]
+          },
+          "keep": {
+            "combine": "and",
+            "checks": []
+          },
+          "order": "created",
+          "provider": "github",
+          "reader": {
+            "excludePullRequests": true,
+            "runs": 100
+          }
+        },
+        {
+          "id": "amp-copy",
+          "name": "Amplify (copy)",
+          "keys": [
+            {
+              "name": "branch",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.branch",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.branch"
+                }
+              ]
+            },
+            {
+              "name": "commit",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.commitId",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.job.commitId"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": []
+                  },
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "message",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.commitMessage",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.job.commitMessage"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": []
+                  },
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "time",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.endTime",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.job.endTime"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.startTime",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.job.startTime"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": []
+                  },
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "link",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.consoleUrl",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.consoleUrl"
+                }
+              ]
+            },
+            {
+              "name": "started",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.startTime",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.job.startTime"
+                }
+              ]
+            },
+            {
+              "name": "state",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.status",
+                        "operator": "glob",
+                        "value": "FAILED",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "value": "failed"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.status",
+                        "operator": "glob",
+                        "value": "{CANCELLED,CANCELLING}",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "value": "cancelled"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.status",
+                        "operator": "glob",
+                        "value": "RUNNING",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "value": "running"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.status",
+                        "operator": "glob",
+                        "value": "{PENDING,PROVISIONING,CREATED}",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "value": "queued"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.job.status",
+                        "operator": "glob",
+                        "value": "SUCCEED",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "value": "succeeded"
+                }
+              ]
+            }
+          ],
+          "keep": {
+            "combine": "and",
+            "checks": []
+          },
+          "order": "started",
+          "provider": "amplify",
+          "reader": {
+            "jobsPerBranch": 20,
+            "branches": {
+              "combine": "and",
+              "checks": []
+            }
+          }
+        }
+      ],
+      "settings": {
+        "hiddenPolling": {
+          "periodMs": 300000,
+          "rampFactor": 0.25
+        },
+        "requestsInFlight": {
+          "github": 10,
+          "aws": 10
+        }
+      },
+      "rows": [
+        {
+          "type": "github",
+          "id": "api",
+          "displayName": "api",
+          "repo": "acme/api"
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "name": "Data",
+      "sourceRules": {
+        "github": "custom-github",
+        "amplify": "amplify"
+      },
+      "customSourceRules": [
+        {
+          "id": "custom-github",
+          "name": "GitHub (custom)",
+          "keys": [
+            {
+              "name": "workflow",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.workflowName",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.workflowName"
+                }
+              ]
+            },
+            {
+              "name": "event",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.event",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.event"
+                }
+              ]
+            },
+            {
+              "name": "branch",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.headBranch",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headBranch"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": []
+                  },
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "commit",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.headSha",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headSha"
+                }
+              ]
+            },
+            {
+              "name": "message",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.headCommitMessage",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.headCommitMessage"
+                },
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": []
+                  },
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "time",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.createdAt",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.createdAt"
+                }
+              ]
+            },
+            {
+              "name": "link",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.htmlUrl",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.htmlUrl"
+                }
+              ]
+            },
+            {
+              "name": "created",
+              "translations": [
+                {
+                  "rule": {
+                    "combine": "and",
+                    "checks": [
+                      {
+                        "path": "$.run.createdAt",
+                        "operator": "exists",
+                        "value": "",
+                        "ignoreCase": true,
+                        "quantifier": "any",
+                        "not": false
+                      }
+                    ]
+                  },
+                  "copy": "$.run.createdAt"
+                }
+              ]
+            }
+          ],
+          "items": {
+            "path": "$.jobs[*]",
+            "keys": [
+              {
+                "name": "name",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.name",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.name"
+                  }
+                ]
+              },
+              {
+                "name": "state",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "{failure,timed_out,startup_failure}",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "failed"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "cancelled",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "cancelled"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.status",
+                          "operator": "glob",
+                          "value": "in_progress",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        },
+                        {
+                          "path": "$.conclusion",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": true
+                        }
+                      ]
+                    },
+                    "value": "running"
+                  },
+                  {
+                    "rule": {
+                      "combine": "or",
+                      "checks": [
+                        {
+                          "path": "$.status",
+                          "operator": "glob",
+                          "value": "{queued,waiting,pending,requested}",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        },
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "action_required",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "queued"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "success",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "succeeded"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.conclusion",
+                          "operator": "glob",
+                          "value": "{skipped,neutral,stale}",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "value": "skipped"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": []
+                    },
+                    "value": ""
+                  }
+                ]
+              },
+              {
+                "name": "time",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.completedAt",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.completedAt"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.startedAt",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.startedAt"
+                  },
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": []
+                    },
+                    "value": ""
+                  }
+                ]
+              },
+              {
+                "name": "link",
+                "translations": [
+                  {
+                    "rule": {
+                      "combine": "and",
+                      "checks": [
+                        {
+                          "path": "$.htmlUrl",
+                          "operator": "exists",
+                          "value": "",
+                          "ignoreCase": true,
+                          "quantifier": "any",
+                          "not": false
+                        }
+                      ]
+                    },
+                    "copy": "$.htmlUrl"
+                  }
+                ]
+              }
+            ]
+          },
+          "keep": {
+            "combine": "and",
+            "checks": []
+          },
+          "order": "created",
+          "provider": "github",
+          "reader": {
+            "excludePullRequests": false,
+            "runs": 200
+          }
+        }
+      ],
+      "settings": {
+        "hiddenPolling": {
+          "periodMs": 300000,
+          "rampFactor": 0.25
+        },
+        "requestsInFlight": {
+          "github": 10,
+          "aws": 10
+        },
+        "runsPerRepo": 150
+      },
+      "rows": [
+        {
+          "type": "github",
+          "id": "api",
+          "displayName": "api",
+          "repo": "acme/api"
+        }
+      ]
+    }
+  ]
+}

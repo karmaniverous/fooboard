@@ -98,6 +98,7 @@ describe('SettingsEditor', () => {
         'GitHub status set for Dashboard Board',
         'Built-in (GitHub deploy and test)',
       ],
+      ['Skip pull-request runs for Dashboard Board', 'Built-in (yes)'],
       ['Amplify status set for Dashboard Board', 'Built-in (Amplify)'],
     ]);
     // The GitHub item rule: its source rule reads items; Amplify's doesn't.

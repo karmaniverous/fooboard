@@ -1,10 +1,13 @@
 /**
  * A GitHub repo's candidate runs (spec.md §3.1, §2.3): the runs pages a
- * token's rows read, de-duplicated by run id across pages, cut to the
- * source rule's window, translated to shallow records (run fields only),
- * kept by a shallow `keep` rule and ordered newest first by the source's
- * order key. Memoized on the pages' data, so rows sharing a repo and
- * re-deriving after a jobs landing don't translate again. Pure.
+ * token's rows read, de-duplicated by run id across pages, cut to a row's
+ * window (its *Runs per repo*, without pull-request runs when it skips
+ * them; 0.4.0 Design *Reader options as settings*), translated to shallow
+ * records (run fields only), kept by a shallow `keep` rule and ordered
+ * newest first by the source's order key. Memoized per source rule and
+ * reading on the pages' data, so rows sharing a repo and reading and
+ * re-deriving after a jobs landing don't translate again, and rows with
+ * different readings don't evict each other. Pure.
  *
  * @module
  */
@@ -22,6 +25,7 @@ import {
   translate,
 } from '@/domain/model/translate';
 import { evaluateRule } from '@/domain/rules/check';
+import { type GithubReading, githubReadingKey } from '@/domain/settings/reader';
 import {
   type Fetched,
   type Job,
@@ -30,10 +34,12 @@ import {
   type WorkflowRun,
 } from '@/lib/github';
 
-/** A run that may feed a cell, with its shallow record. */
+/** A run that may feed a cell, with its shallow record and its
+ * record-scope translation problems. */
 export interface Candidate {
   run: WorkflowRun;
   shallow: RecordDoc;
+  problems: KeyProblem[];
 }
 
 /** A repo's candidates and what reading them found. */
@@ -49,19 +55,30 @@ export interface Candidates {
 
 type GithubSource = SourceRuleOf<'github'>;
 
-const memo = new WeakMap<GithubSource, { pages: unknown[]; out: Candidates }>();
+/** Per source rule, the latest candidates per reading. */
+const memo = new WeakMap<
+  GithubSource,
+  Map<string, { pages: unknown[]; out: Candidates }>
+>();
 
 const samePages = (a: readonly unknown[], b: readonly unknown[]) =>
   a.length === b.length && a.every((p, i) => p === b[i]);
 
-/** The candidates in `pages` (in page order) under `source`. */
+/** The candidates in `pages` (in page order) under `source`, for a row
+ * reading `reading`. */
 export function githubCandidates(
   source: GithubSource,
+  reading: GithubReading,
   pages: readonly Fetched<WorkflowRun[]>[],
 ): Candidates {
-  const hit = memo.get(source);
+  const byReading =
+    memo.get(source) ??
+    new Map<string, { pages: unknown[]; out: Candidates }>();
+  memo.set(source, byReading);
+  const key = githubReadingKey(reading);
+  const hit = byReading.get(key);
   if (hit && samePages(hit.pages, pages)) return hit.out;
-  const { runs, excludePullRequests } = source.reader;
+  const { runsPerRepo: runs, skipPullRequests } = reading;
   const raw = unique(
     pages.flatMap((page) => page.data),
     (run) => run.id,
@@ -70,19 +87,20 @@ export function githubCandidates(
   const keepDeep = ruleNeedsItems(source.keep);
   const order = (r: RecordDoc) => orderOf(r, source.order);
   const candidates = raw
-    .filter((run) => !(excludePullRequests && isExcludedEvent(run.event)))
+    .filter((run) => !(skipPullRequests && isExcludedEvent(run.event)))
     .map((run) => {
       const { record, problems } = translate(
         source,
         asJson({ run: mapWorkflowRun(run), jobs: [] }),
       );
-      keyProblems.push(...problems.filter((p) => p.scope === 'record'));
-      return { run, shallow: record };
+      const own = problems.filter((p) => p.scope === 'record');
+      keyProblems.push(...own);
+      return { run, shallow: record, problems: own };
     })
     .filter((c) => keepDeep || evaluateRule(source.keep, c.shallow))
     .sort((a, b) => compareOrder(order(b.shallow), order(a.shallow)));
   const out = { candidates, keyProblems, full: raw.length >= runs, keepDeep };
-  memo.set(source, { pages: [...pages], out });
+  byReading.set(key, { pages: [...pages], out });
   return out;
 }
 

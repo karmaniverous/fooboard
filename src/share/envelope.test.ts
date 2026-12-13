@@ -37,8 +37,8 @@ describe('the share envelope', () => {
     expect(envelope()).toEqual({
       format: 'fooboard-share',
       formatVersion: 1,
-      // Every share this version makes carries v8 (spec §3.L).
-      schemaVersion: 8,
+      // Every share this version makes carries v9 (0.4.0).
+      schemaVersion: 9,
       dashboards: [board],
       credentials: null,
     });

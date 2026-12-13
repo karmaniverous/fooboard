@@ -213,8 +213,9 @@ _Edit dashboard_ (the pencil on the board) opens the editor in a side panel, lik
   - **A row's own settings**: its own record rule (e.g. one deployable unit in a repo), its own rule for any stage (an **override**), its _Settings_ and its _Cell settings_ (one per stage, one open at a time; see [Settings](#settings)).
   - **An Amplify row's pinned apps**: each pin's AWS key is edited in place (a pin with a key serves the cells reading with that key; one without serves any cell whose key has no keyed pin), _Unpin_ removes one (never the last pin of a row without a repo), and _Pin_ adds another, say for an app in another AWS account.
 - **Stages**: add stages, each with a rule saying which records belong in it (the presets test the branch); set each stage's source (for the behind/diverged badges) and its _Settings_ (a column's: say the AWS key its cells read with). A column group's item holds its stage rules and settings.
-- **Sources**: the source rules for GitHub and Amplify, including what to read (GitHub: skip pull-request runs, which still count toward what is read, and runs per repo, 100 by default and up to 500, each 100 one request per repo per poll; Amplify: jobs per branch, 20 by default and up to 100, and which branches).
-  - **When a read comes back full**, each of its rows' cells showing _no records_ gets a hint to read more, since the stage's last run or job may be older than what was read. Amplify reads each branch's jobs on their own, so an Amplify cell whose stage rule is a branch pattern gets the hint only when a branch it matches was read full: not when its branches' reads all came back short, nor when it matches none of the app's branches, since reading more can't find a job for it there. (Under a custom Amplify source rule that changes the `branch` key or the items, a record's branch may not be the branch Amplify lists, so a full read of any of the app's branches hints every one of its _no records_ cells.) Amplify reads every branch by default, which makes more AWS calls than reading only stage branches; narrow it with the branch rule; see [Rules](#rules).
+- **Sources**: the source rules for GitHub and Amplify. What a row reads (_Runs per repo_, _Skip pull-request runs_, _Jobs per branch_ and the branch rule) isn't here but in the [settings](#settings) of the dashboard, a row group or a row; the tab's note opens the dashboard's.
+  - **A customised source rule is a copy**: it keeps the keys it had when you customised it, and doesn't gain the keys or fixes a later release adds to the built-in. A rule customised for other reasons than what it reads is customised again to gain them: choose the built-in, _Customise_ it afresh and redo your changes.
+  - **When a read comes back full**, each of its rows' cells showing _no records_ gets a hint naming the row's own _Runs per repo_ or _Jobs per branch_, to read more in the row's settings, since the stage's last run or job may be older than what was read. The hints are listed at the top of the _Sources_ tab too, each with a link to its row's settings. Amplify reads each branch's jobs on their own, so an Amplify cell whose stage rule is a branch pattern gets the hint only when a branch it matches was read full: not when its branches' reads all came back short, nor when it matches none of the app's branches, since reading more can't find a job for it there. (Under a custom Amplify source rule that changes the `branch` key or the items, a record's branch may not be the branch Amplify lists, so a full read of any of the app's branches hints every one of its _no records_ cells.)
 - **Statuses**: which status set GitHub and Amplify cells use by default and where that is chosen (the dashboard's _Settings_), _Customise_ to copy it into a set of your own, your own sets, and the runs no status matches; see [Rules](#rules).
 
 **Groups**: start a group from any row or stage, add others to it, label it, or delete it (its members stay). A row group has its own [settings](#settings), row rule and stage overrides; a row's own override beats its group's, which beats the stage's rule, and each choice names what it inherits.
@@ -234,21 +235,28 @@ From the keyboard, focus the handle, press Space, move with the arrow keys (the 
   <img src="docs/screenshots/settings-editor-light.png" alt="The dashboard editor's Rows tab with the storefront row open: its settings, a GitHub token and an AWS key inherited from the dashboard, and the built-in Amplify status set." width="960" />
 </picture>
 
-A few values may differ by row, by column or by cell: the **GitHub token** a cell reads its repo with, the **AWS key** an Amplify cell reads its apps with, and for each source the **status set** and the **item rule**. They are **settings**, one object with the same fields at six levels: the dashboard, a row group, a column group, a row, a column (a stage) and a cell. Every field is optional; an unset field inherits.
+A few values may differ by row, by column or by cell: the **GitHub token** a cell reads its repo with, the **AWS key** an Amplify cell reads its apps with, for each source the **status set** and the **item rule**, and **what a row reads** (below). They are **settings**, one object with the same fields at six levels: the dashboard, a row group, a column group, a row, a column (a stage) and a cell. Every field is optional; an unset field inherits.
 
-**Which value a cell reads.** The most specific level that sets the field wins outright (values never merge): the cell; then its row and its column; then its row group and its column group; then the dashboard; then the built-in (no credential, the bundled status sets, every item counts).
+**Which value a cell reads.** The most specific level that sets the field wins outright (values never merge): the cell; then its row and its column; then its row group and its column group; then the dashboard; then the built-in (no credential, the bundled status sets, every item counts, and the reader defaults below).
+
+**What a row reads** is four settings, each read by one source's rows, and set only at the dashboard, a row group or a row (a row's reads serve all its cells, so a column, column group or cell can't set them; a row sets only its own source's):
+
+- **Runs per repo** (GitHub rows; 1 to 500, 100 by default): how many of the repo's latest runs to read. Each 100 is one request per repo per poll, and the editor says how many requests the value makes. Rows reading one repo with one token share its run pages: the repo is read as deep as the row reading most needs, and each row takes its own count from those pages.
+- **Skip pull-request runs** (GitHub rows; on by default): leave out runs a pull request triggered. They still count toward _Runs per repo_, since GitHub can't leave them out of what it sends.
+- **Jobs per branch** (Amplify rows; 1 to 100, 20 by default): how many of each branch's latest jobs to read.
+- **Branch rule** (Amplify rows; every branch by default): which of the app's branches to read, a [rule](#rules) over one entry of Amplify's branch list (e.g. `$.branchName` matches `main`). Reading every branch makes more AWS calls than reading only the stages' branches. The rule previews over the branch lists of the apps the place's rows read.
 
 When a row and its column both set a field, its **home axis** wins: the column for the AWS key (an AWS account follows the build environment, so a stage's key reaches every Amplify row in it), the row for the GitHub token, status sets and item rules (a repo's workflows decide them). The same goes for a row group and a column group.
 
 Each cell resolves its own values, so one row can read with two tokens or two keys, and a cell whose key can't be resolved shows _needs credential_ on its own, with a problem naming the columns and what is missing (no key set, or no secret entered for it).
 
-**The settings editor** is the same at every level: the General tab's _Settings_, a row group's _Group settings_, a column group's item, each row's and each stage's _Settings_, and a row's _Cell settings_. It lists every field the place can set, in a fixed order (GitHub token, AWS key, then each source's status set and item rule; an item rule only where the source rule has items; at a row or cell only what can apply to that row).
+**The settings editor** is the same at every level: the General tab's _Settings_, a row group's _Group settings_, a column group's item, each row's and each stage's _Settings_, and a row's _Cell settings_. It lists every field the place can set, in a fixed order (GitHub token, AWS key, then each source's status set, item rule and reader settings; an item rule only where the source rule has items; the reader settings only at the dashboard, a row group or a row; at a row or cell only what can apply to that row).
 
 Each shows its value as the control's value and, when inherited, its **origin**: "Row group default (Prod account)" with "from Backend" beside it, or _None (no default is set)_, _Built-in (GitHub deploy and test)_ or _Every item counts_. Choosing a value sets it here, marked _Set here_; _Reset to inherited_ removes it and names what it falls back to.
 
 Under a set field, the more specific places that win over it are named ("_staging_ and _prod_ set their own AWS key, which wins there"). A field no row under the place reads (an AWS key on a group of GitHub rows) is marked _nothing here reads it yet_ and stays editable. A change the dashboard can't save is refused with _Not saved_. Opening a cell (its detail sheet) lists the values it reads, each with its origin.
 
-**Make default**, in _Credentials_, sets the dashboard's own GitHub token or AWS key; the first credential of a kind becomes it.
+**Make dashboard default**, in _Credentials_, sets the dashboard's own GitHub token or AWS key; the first credential of a kind becomes it.
 
 ### Settings on the board
 
@@ -287,7 +295,7 @@ A **rule** is one or more checks joined by **AND** (default) or **OR**. Null cou
 **Three kinds of rule.**
 
 - **Source rules** (the _Sources_ tab, one per source) turn each source's raw data into **records** with keys you name: each key is an ordered list of translations (the first whose rule matches gives the value), so GitHub's `failure` and Amplify's `FAILED` can both become `status: failed`.
-  - A source rule also says where the items are (GitHub: the run's jobs) and their keys (item rules are offered only for a source whose rule has items), which records to keep (default: all), which key orders records (required), and, for Amplify, which branches to read (default: all).
+  - A source rule also says where the items are (GitHub: the run's jobs) and their keys (item rules are offered only for a source whose rule has items), which records to keep (default: all) and which key orders records (required). It doesn't say how much to read or which Amplify branches: those are [settings](#settings) (_Runs per repo_, _Skip pull-request runs_, _Jobs per branch_ and the branch rule, with its preview).
   - Every record keeps its raw data under `_raw`. The board shows `time`, `link`, `message`, `commit` and `branch` when a record has them.
 - **Placement rules**, one per source, say which records belong where: on the dashboard, a row group or a row, a **row rule** for the record; at any [settings](#settings) level, an **item rule** for its items (e.g. only the `deploy (billing)` job on a billing row).
   - Also: on the dashboard, a column group or a stage, a **stage rule**, overridable for a row group or a row. The most specific level wins; a stage without its own rule uses its column group's, then the dashboard's.
@@ -302,7 +310,7 @@ A **rule** is one or more checks joined by **AND** (default) or **OR**. Null cou
 
 A live preview says how many of the board's records (or items) each check and the whole rule match, over up to 50 records per source. When a glob or regex check's path finds an object or array in any of the data the preview uses (one such value is enough, under **any** or **every**), the check says to test a field inside it; the hint is the path field's accessible description.
 
-A source rule's keys are edited on the _Sources_ tab as lists of translations, each a rule over the raw data that gives a value or copies one, previewed over the raw data of the board's records; the Amplify branch rule previews over the branch lists read. A stage's branch pattern (on the _Stages_ tab, and in a stage-rule override on a row or row group) is a shortcut that writes the stage rule for you; under it you can write a full rule instead.
+A source rule's keys are edited on the _Sources_ tab as lists of translations, each a rule over the raw data that gives a value or copies one, previewed over the raw data of the board's records. (The Amplify branch rule, a setting, previews over the branch lists of the apps its place's rows read.) A stage's branch pattern (on the _Stages_ tab, and in a stage-rule override on a row or row group) is a shortcut that writes the stage rule for you; under it you can write a full rule instead.
 
 **Problems**: a path that doesn't parse (copy and items paths included), a rule that uses a key (or item key) its source rule doesn't produce, or an order key that is none of the source rule's keys.
 
@@ -310,23 +318,25 @@ Also reported: an item rule on a source without items, a stage with no stage rul
 
 _Fix_ opens the editor at the item; a problem in a built-in source rule or status set offers _Customise_, which makes an editable copy and uses it, since built-ins can't be edited in place. Notes say what the check couldn't decide (paths under `_raw`, wildcards) and which rules are for a source no row uses.
 
-Hints (an Amplify row without a GitHub repo or GitHub credential in some or all of its columns, so no badges there; an Amplify row's columns whose AWS key can't be resolved; columns showing _no app_; several apps building a row's repo, with _Pin_ on each; an empty cell that may need more read, also listed on the _Sources_ tab) can be dismissed.
+Hints (an Amplify row without a GitHub repo or GitHub credential in some or all of its columns, so no badges there; an Amplify row's columns whose AWS key can't be resolved; columns showing _no app_; several apps building a row's repo, with _Pin_ on each; an empty cell that may need more read, naming its row's _Runs per repo_ or _Jobs per branch_ and also listed on the _Sources_ tab) can be dismissed. A branch rule whose checks can't run is reported at the settings level that holds it.
 
 Notes (among them a pinned app under a key no column of its row reads with, a pin the search would find anyway, with _Unpin_, and the regions a key's app search skipped) can also be dismissed; dismissals stay in this browser.
 
 The _Statuses_ tab lists the records no status matches; _Add status_ drafts a status for an Unknown record at the top of its set (a built-in set is first copied into the dashboard).
 
-**Versions**: a board records the version of fooboard's data model that saved it (now 8); a release that changes the data model migrates older boards automatically. Version 5 gave each board its _requests in flight_, 10 for GitHub and AWS; version 8 its _hidden polling_ settings, 5 minutes and 25%.
+**Versions**: a board records the version of fooboard's data model that saved it (now 9); a release that changes the data model migrates older boards automatically. Version 5 gave each board its _requests in flight_, 10 for GitHub and AWS; version 8 its _hidden polling_ settings, 5 minutes and 25%.
 
 Version 6 moved every default credential, status set choice, item rule and row token into the [settings](#settings) at its level, and an Amplify row's sources into its pinned apps, with a row whose sources all named one key keeping it as its own AWS key; a row whose sources named several keys reads the key its cells inherit, and a note on the other pins says to set that key on the columns that use it.
 
 Version 7 gave each dashboard an empty list of [dismissed unmapped runs](#unmapped-runs).
 
+Version 9 moved what a row reads out of the source rule into the [settings](#settings): the chosen custom source rule's _Runs per repo_, _Skip pull-request runs_, _Jobs per branch_ and branch rule, where they differ from the defaults, became the dashboard's settings, and every custom rule lost them. A custom rule that then equals the built-in it was copied from (as 0.3.1 shipped it) is dropped, and the board uses the built-in, so it gains the built-in's later fixes and keys; a rule customised otherwise is kept.
+
 A board from a newer release asks you to reload. Boards saved by early development builds (before version 4) can't be opened. Saved boards that can't be read, from any version, are reported and left unchanged: fooboard never saves over them.
 
 ## Unmapped runs
 
-_Unmapped runs (N)_ (the broken-link button beside the board's name) lists recent GitHub runs and Amplify jobs that have no cell, with the reason for each row that reads their repo or app: no stage rule matches (naming the branch), no row rule matches, no item counts, or no order key (none, or an empty one).
+_Unmapped runs (N)_ (the broken-link button beside the board's name) lists recent GitHub runs and Amplify jobs that have no cell, with the reason for each row that reads their repo or app: no stage rule matches (naming the branch), no row rule matches, no item counts, or no order key (none, or an empty one). Rows reading one repo or app may read different amounts ([what a row reads](#settings)): a run is judged only for the rows whose window (and pull-request filter) includes it, and listed once.
 
 _Add rule_ opens the editor where the fix goes, with a check drafted from the record to add: a new stage pre-filled with the branch; the row rule that missed it; the item rule of the row's status set; or the source rule's order key. _Add override_ opens a stage-rule override for the branch on a row reading the record or its group.
 
@@ -395,7 +405,7 @@ Amplify rows need an AWS access key for an IAM user that can only read Amplify:
 
 3. Create an access key for the user, and paste its ID and secret into _Credentials_ → _Add a credential_ → _AWS key_.
 
-Use one key per AWS account. The first key you add becomes the dashboard's AWS key (_Make default_ changes it); a key for another account is set where it applies, in that level's [settings](#settings): usually on the columns (stages) whose apps live in that account, else on a row group, a row or a single cell. A GitHub token is set the same way, usually on the dashboard or a row group.
+Use one key per AWS account. The first key you add becomes the dashboard's AWS key (_Make dashboard default_ changes it); a key for another account is set where it applies, in that level's [settings](#settings): usually on the columns (stages) whose apps live in that account, else on a row group, a row or a single cell. A GitHub token is set the same way, usually on the dashboard or a row group.
 
 Account-wide, before the dashboard has Amplify rows:
 
@@ -506,10 +516,10 @@ Opening the link in your browser does the same: the same dashboards listed, the 
 - **New credentials**: a credential you don't have yet is simply imported, and _Keep as a copy_ never asks (the copy has credentials of its own).
 - **Encrypted credentials**: the questions come after the passphrase: the first _Import_ opens them and stops to ask if anything differs. Untick _Import its credentials_ to import the dashboards alone (their rows show _Needs credential_ until you add the secrets).
   The dialog asks for the passphrase there, after you choose the dashboards; a wrong one says "That passphrase doesn't open these credentials", and you can still import without them.
-- **Older and newer**: a link or file from an older fooboard opens and is upgraded; one from a newer fooboard is refused ("reload to update"; fooboard 0.1.0 refuses the shares of 0.2.0, which carry version 7). A link that can't be decoded says "This link isn't a fooboard board, or it's damaged".
+- **Older and newer**: a link or file from an older fooboard opens and is upgraded; one from a newer fooboard is refused ("reload to update"; fooboard 0.1.0 refuses the shares of 0.2.0, which carry version 7, and 0.3.x those of 0.4.0, which carry version 9). A share from 0.3.x has what its rows read moved into the settings as it opens (see _Versions_ in [Rules](#rules)). A link that can't be decoded says "This link isn't a fooboard board, or it's damaged".
 - **Errors, field by field**: a share that can be read but not imported (not JSON, not a fooboard share, the wrong shape, a repeated id) says "This link has problems fooboard can't import:" ("This file…" for a file, "This share…" for pasted JSON) and lists the first 20 problems, each a path into the share and a message (`dashboards[0].stages[3].id: …`; `share: …` for the share as a whole), with "and N more" beyond them. _Copy errors for your assistant_ copies them all, one per line, after a line saying what they are. No message holds a credential's secret: text that isn't JSON is described only by where its error is (position, line and column), never by quoting it.
 
-The format is public and versioned: `{ "format": "fooboard-share", "formatVersion": 1, "schemaVersion": 8, "dashboards": [ … ], "credentials": null }`, where `credentials` holds the secrets by credential id, plain or encrypted, beside the dashboards and never inside them.
+The format is public and versioned: `{ "format": "fooboard-share", "formatVersion": 1, "schemaVersion": 9, "dashboards": [ … ], "credentials": null }`, where `credentials` holds the secrets by credential id, plain or encrypted, beside the dashboards and never inside them.
 
 ## Header, menu and footer
 

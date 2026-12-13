@@ -5,8 +5,9 @@
  * with the level's name where it has one (an unlabelled group by its
  * first member). An inherited choice reads "<Level> default (<value>)",
  * with "from <name>" beside it; nothing to inherit reads *None (no
- * default is set)* for a credential, *Built-in (<set>)* for a status set
- * and *Every item counts* for an item rule. Pure.
+ * default is set)* for a credential, *Built-in (<value>)* for a status
+ * set or a numeric or yes/no reader setting, *Every item counts* for an
+ * item rule and *Every branch* for a branch rule. Pure.
  *
  * @module
  */
@@ -17,6 +18,7 @@ import { sourcesWithItems } from '@/domain/model/sources';
 import { describeRule } from '@/domain/rules/describe';
 import { credentialName } from '@/domain/settings/credentials';
 import type { SettingsPlace } from '@/domain/settings/places';
+import { READER_FIELD_NAMES } from '@/domain/settings/reader';
 import { settableEntries, type SettingEntry } from '@/domain/settings/reads';
 import { type Origin, resolveSetting } from '@/domain/settings/resolve';
 import type { SettingValues } from '@/domain/settings/schema';
@@ -100,6 +102,8 @@ export function entryName(entry: SettingEntry): string {
       return `${PROVIDER_LABELS[entry.source]} status set`;
     case 'itemRules':
       return `${PROVIDER_LABELS[entry.source]} item rule`;
+    default:
+      return READER_FIELD_NAMES[entry.field];
   }
 }
 
@@ -114,6 +118,14 @@ export function entryDescription(entry: SettingEntry): string {
       return `The statuses ${PROVIDER_LABELS[entry.source]} cells show.`;
     case 'itemRules':
       return `Which of a record's items count, for ${PROVIDER_LABELS[entry.source]} rows.`;
+    case 'runsPerRepo':
+      return "How many of a repo's latest runs a GitHub row reads.";
+    case 'skipPullRequests':
+      return 'Whether a GitHub row leaves out pull-request runs.';
+    case 'jobsPerBranch':
+      return "How many of each branch's latest jobs an Amplify row reads.";
+    case 'branchRule':
+      return "Which of an Amplify app's branches a row reads (every branch when empty).";
   }
 }
 
@@ -121,9 +133,15 @@ export function entryDescription(entry: SettingEntry): string {
 type Value = SettingValues[SettingEntry['field']];
 
 /** A value in words: a credential's or set's name (its id if it names
- * none), or a rule's checks. */
+ * none), a number, yes or no, or a rule's checks. */
 function valueWords(d: Dashboard, entry: SettingEntry, value: Value): string {
-  if (typeof value !== 'string') return describeRule(value, 'every item');
+  if (typeof value === 'number') return String(value);
+  if (typeof value === 'boolean') return value ? 'yes' : 'no';
+  if (typeof value !== 'string')
+    return describeRule(
+      value,
+      entry.field === 'branchRule' ? 'every branch' : 'every item',
+    );
   if (entry.field === 'statusSets')
     return findStatusSet(value, d.customStatusSets)?.name ?? value;
   return credentialName(d, value);
@@ -140,9 +158,9 @@ export function inheritedWords(
   if (value === undefined) return 'None (no default is set)';
   if (origin.level !== 'builtIn')
     return `${LEVEL_WORD[origin.level]} default (${valueWords(d, entry, value)})`;
-  return entry.field === 'itemRules'
-    ? 'Every item counts'
-    : `Built-in (${valueWords(d, entry, value)})`;
+  if (entry.field === 'itemRules') return 'Every item counts';
+  if (entry.field === 'branchRule') return 'Every branch';
+  return `Built-in (${valueWords(d, entry, value)})`;
 }
 
 /** "from <name>", for an origin that has a name. */

@@ -54,24 +54,29 @@ describe('editor sections', () => {
     expect(latest.current.stages.map((s) => s.id)).toEqual(['prod', 'dev']);
   });
 
-  it('customises a source rule and edits what it reads, and the status set in the settings', () => {
+  it('customises a source rule, edits what rows read and the status set in the settings', () => {
     const latest = setup();
     tab('Sources');
     fireEvent.click(screen.getAllByRole('button', { name: 'Customise' })[0]);
     expect(latest.current.sourceRules.github).toBe('custom-github');
-    const runs = screen.getByLabelText('Runs per repo');
+    expect(latest.current.customSourceRules[0]).not.toHaveProperty('reader');
+    expect(screen.queryByLabelText('Runs per repo')).toBeNull();
+    // The note opens the dashboard's reader settings on the General tab.
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: "Open the dashboard's reader settings",
+      }),
+    );
+    const runs = screen.getByRole('textbox', {
+      name: 'Runs per repo for Dashboard Board',
+    });
     fireEvent.change(runs, { target: { value: '250' } });
     fireEvent.blur(runs);
-    expect(latest.current.customSourceRules[0]).toMatchObject({
-      provider: 'github',
-      reader: { runs: 250 },
-    });
+    expect(latest.current.settings.runsPerRepo).toBe(250);
     expect(
       screen.getByText('3 requests per repo per poll'),
     ).toBeInTheDocument();
 
-    tab('General');
-    expand('Settings');
     choose(
       screen.getByRole('combobox', {
         name: 'GitHub status set for Dashboard Board',

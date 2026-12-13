@@ -1,8 +1,10 @@
 /**
- * Window hints (spec.md A§4.3.7 *Reader options*, §3.12 *Reads deduped*):
- * when a read came back full, each cell it serves that shows *No records*
- * gets a dismissable hint to read more on the Sources tab; cells reading
- * with another credential, or another app, get none from it. An Amplify
+ * Window hints (spec.md A§4.3.7 *Reader options*, §3.12 *Reads deduped*;
+ * 0.4.0 Design *Window hint and problems*): when a row's read came back
+ * full, each cell it serves that shows *No records* gets a dismissable
+ * hint naming the row's own *Runs per repo* or *Jobs per branch*, to read
+ * more in the row's settings; cells reading with another credential, or
+ * another app, get none from it. An Amplify
  * cell whose stage rule is a branch pattern is judged by the reads of the
  * branches its pattern matches, each on its own (spec 0.2.0 §3.B;
  * Decision 94). Pure.
@@ -12,9 +14,8 @@
 import type { CellDerivation } from '@/domain/derivation';
 import { EMPTY_STATES } from '@/domain/derivation';
 import { matchesBranchPattern } from '@/domain/matching/branchPattern';
-import type { SourceRule } from '@/domain/model/sourceRule';
 import type { Problem } from '@/domain/problems/problem';
-import { windowHint } from '@/domain/problems/runtime';
+import { type ReadLimit, windowHint } from '@/domain/problems/runtime';
 import { branchOf } from '@/domain/rules/branch';
 import type { Rule } from '@/domain/rules/schema';
 
@@ -66,12 +67,13 @@ export function amplifyCellFull(
 }
 
 /** Hints for the empty cells of `served` whose read came back full
- * (`fullFor`); `cells` gives a row's derived cells. */
+ * (`fullFor`); `cells` gives a row's derived cells, `limitFor` how much
+ * a row reads. */
 export const fullReadHints = (
   fullFor: FullFor,
   served: readonly ServedCells[],
   cells: (rowId: string) => RowCells,
-  source: SourceRule,
+  limitFor: (rowId: string) => ReadLimit,
 ): Problem[] =>
   served.flatMap(({ rowId, stageIds }) => {
     const all = cells(rowId);
@@ -84,5 +86,5 @@ export const fullReadHints = (
           fullFor(rowId, stageId)
         );
       })
-      .map((stageId) => windowHint({ rowId, stageId }, source));
+      .map((stageId) => windowHint({ rowId, stageId }, limitFor(rowId)));
   });

@@ -1,8 +1,9 @@
 /**
  * Tests for window hints (spec.md A§4.3.7, §3.12 *Reads deduped*; spec
  * 0.2.0 §3.B): a full read hints only the *No records* cells it serves (an
- * app's or a token's columns), and nothing when it wasn't full; whether a
- * cell's read was full is asked per cell; and an Amplify cell whose stage
+ * app's or a token's columns), and nothing when it wasn't full; each
+ * names its row's own read limit; whether a cell's read was full is asked
+ * per cell; and an Amplify cell whose stage
  * rule is a branch pattern counts as full only through a matching branch
  * whose own read was full.
  *
@@ -10,9 +11,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { measureBoard } from '@/demo/scenarios/measure';
 import { EMPTY_STATES } from '@/domain/derivation';
-import { sourceRuleFor } from '@/domain/model/sources';
+import type { ReadLimit } from '@/domain/problems/runtime';
 import { branchRule } from '@/domain/rules/branch';
 
 import { amplifyCellFull, fullReadHints, servedBy } from './windowHints';
@@ -24,7 +24,7 @@ const empty = {
   },
 } as const;
 const cells = () => ({ dev: empty, prod: empty });
-const source = sourceRuleFor(measureBoard, 'amplify');
+const source = (): ReadLimit => ({ provider: 'amplify', jobsPerBranch: 20 });
 const full = () => true;
 
 describe('fullReadHints', () => {
@@ -56,6 +56,25 @@ describe('fullReadHints', () => {
         source,
       ),
     ).toEqual([]);
+  });
+
+  it("names each row's own read limit", () => {
+    const hints = fullReadHints(
+      full,
+      [
+        { rowId: 'a', stageIds: ['prod'] },
+        { rowId: 'b', stageIds: ['prod'] },
+      ],
+      cells,
+      (rowId) => ({
+        provider: 'github',
+        runsPerRepo: rowId === 'a' ? 100 : 200,
+      }),
+    );
+    expect(hints.map((h) => h.message.slice(0, 14))).toEqual([
+      'read 100 runs,',
+      'read 200 runs,',
+    ]);
   });
 
   it('asks per cell whether its read was full', () => {
