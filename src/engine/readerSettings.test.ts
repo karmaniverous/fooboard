@@ -33,8 +33,9 @@ import {
   seedRuns,
 } from '@/test/githubCache';
 
+import { githubCandidates } from './githubCandidates';
 import { githubGroup } from './githubGroup';
-import { deriveGithubRow } from './githubRow';
+import { deriveGithubRow, runsPages } from './githubRow';
 
 const REPO = 'acme/api-core';
 const base = demoGithubRow('api-core');
@@ -158,5 +159,18 @@ describe('GitHub reader settings', () => {
     expect(deriveGithubRow(ctx, rowA).needs.map(keyOf)).toContain(
       runsKey(REPO, 2),
     );
+  });
+
+  it("shares a row's cached window with its read group", async () => {
+    const client = new QueryClient();
+    const runs = await demoRuns(REPO);
+    seedRuns(client, REPO, runs, { hasNext: true });
+    seedRuns(client, REPO, [], {}, 2);
+    const ctx = contextFor(client, reading(100), reading(200));
+    const own = () =>
+      githubCandidates(ctx.source, reading(100), runsPages(ctx, 100).pages);
+    const before = own();
+    githubGroup(ctx, readers, emptyCells);
+    expect(own()).toBe(before);
   });
 });

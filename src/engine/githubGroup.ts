@@ -90,9 +90,12 @@ export function githubGroup(
     reading: ctx.readingOf(reader.row),
   }));
   const widest = Math.max(0, ...read.map((r) => r.reading.runsPerRepo));
-  const { pages } = runsPages(ctx, widest);
-  if (pages.length === 0) return { unmapped: [], mapped: [], problems: [] };
+  if (runsPages(ctx, widest).pages.length === 0)
+    return { unmapped: [], mapped: [], problems: [] };
   const windowed: Windowed[] = read.map((reader) => {
+    // The row's own pages, as its derivation reads them, so the two
+    // share one cached window.
+    const { pages } = runsPages(ctx, reader.reading.runsPerRepo);
     const window = githubCandidates(ctx.source, reader.reading, pages);
     const ids = new Set(window.candidates.map((c) => c.run.id));
     return { ...reader, window, ids };
