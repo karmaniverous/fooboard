@@ -138,6 +138,29 @@ describe('toV9', () => {
     });
   });
 
+  it('keeps the choice on a kept custom rule while dropping an equal copy it does not choose', () => {
+    const [mine] = before('tooling').customSourceRules;
+    const [copy] = before('platform').customSourceRules;
+    const out = toV9({
+      dashboards: [
+        {
+          id: 'a',
+          name: 'A',
+          sourceRules: { github: mine.id, amplify: 'amplify' },
+          customSourceRules: [mine, { ...copy, id: 'copy' }],
+        },
+      ],
+    });
+    expect(out).toMatchObject({
+      dashboards: [
+        {
+          sourceRules: { github: mine.id, amplify: 'amplify' },
+          customSourceRules: [omit(mine, ['reader'])],
+        },
+      ],
+    });
+  });
+
   it('is idempotent', () => {
     expect(toV9(toV9(v8Rules))).toEqual(toV9(v8Rules));
   });
