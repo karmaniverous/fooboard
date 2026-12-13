@@ -85,6 +85,13 @@ export interface UnmappedRun {
   rows: { rowId: string; reason: UnmappedReason }[];
 }
 
+/** One Amplify app's branch list entries, and the rows reading the app
+ * (the branch rule's sample at a place is its rows' apps' branches). */
+export interface AppBranches {
+  rowIds: string[];
+  branches: JSONValue[];
+}
+
 /** Everything the board renders for one dashboard. */
 export interface BoardModel {
   /** Keyed by `cellKey(rowId, stageId)`; a cell is absent until its row
@@ -94,9 +101,9 @@ export interface BoardModel {
   /** Problems found while reading (spec.md §2.5, Decisions 25 and 26):
    * translation problems, window hints, read errors, renamed repos. */
   problems: Problem[];
-  /** Entries of the Amplify branch lists read, for the branch rule's
-   * field picker and preview. */
-  amplifyBranches: JSONValue[];
+  /** The Amplify branch lists read, each with the rows reading its app,
+   * for the branch rule's field picker and preview. */
+  amplifyBranches: AppBranches[];
   /** The Amplify apps the board reads with each AWS key whose app search
    * has finished, by credential id (*Copy AWS policy*, spec.md §3.12). */
   amplifyKeyApps: Record<string, { region: string; appId: string }[]>;

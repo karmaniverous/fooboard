@@ -23,8 +23,8 @@ import { AMPLIFY_REGIONS } from '@/lib/amplify/regions';
 import { amplifyKey } from '@/query/keys';
 import {
   amplifyCtx as ctx,
-  amplifySource as source,
   AWS,
+  DEFAULT_AMPLIFY_READING,
   rowOf,
   seedRow,
 } from '@/test/amplifyRows';
@@ -113,7 +113,9 @@ describe('deriveAmplifyRow', () => {
       request.call === 'jobs' && 'max' in request ? [request.max] : [],
     );
     expect(maxes.length).toBeGreaterThan(0);
-    expect(new Set(maxes)).toEqual(new Set([source.reader.jobsPerBranch]));
+    expect(new Set(maxes)).toEqual(
+      new Set([DEFAULT_AMPLIFY_READING.jobsPerBranch]),
+    );
   });
 
   it('derives settled cells once every read lands', async () => {

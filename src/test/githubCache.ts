@@ -12,6 +12,7 @@ import { measureBoard } from '@/demo/scenarios/measure';
 import { cellRulesFor } from '@/domain/config/cellRules';
 import type { GithubRow } from '@/domain/config/row';
 import { sourceRuleFor } from '@/domain/model/sources';
+import { githubReadingOf } from '@/domain/settings/readings';
 import type { GithubContext } from '@/engine/githubRow';
 import { attemptOf, type Job, repoRef, type WorkflowRun } from '@/lib/github';
 import { githubKey, type GithubRequest } from '@/query/keys';
@@ -41,6 +42,7 @@ export const demoContext = (
   source: sourceRuleFor(measureBoard, 'github'),
   stages: measureBoard.stages,
   rulesFor: (row, stageId) => cellRulesFor(measureBoard, row, stageId),
+  readingOf: (row) => githubReadingOf(measureBoard, row),
   overBudget: false,
   now: 0,
   fetchStartedAt: () => undefined,

@@ -1,6 +1,6 @@
 /**
  * Problems a source rule has on its own (spec.md A§4.3.7 *Rule problems*):
- * translation, keep and branch rules whose checks can't run, copy paths
+ * translation and keep rules whose checks can't run, copy paths
  * and the items path that don't parse, and an order key that names none
  * of its keys. Reported on the dashboard (where source rules live), with
  * the Sources tab as the place to fix them. Pure.
@@ -10,8 +10,10 @@
 import type { KeyDef, SourceRule } from '@/domain/model/sourceRule';
 import { ruleProblems } from '@/domain/rules/check';
 import { compilePath } from '@/domain/rules/path';
+import type { SettingsPlace } from '@/domain/settings/places';
+import type { Settings } from '@/domain/settings/schema';
 
-import { type Problem, problem } from './problem';
+import { levelOfPlace, type Problem, problem } from './problem';
 
 /** Problems in one list of keys. */
 function keyProblems(keys: readonly KeyDef[], noun: string): string[] {
@@ -43,13 +45,25 @@ export function sourceRuleProblems(source: SourceRule): Problem[] {
     messages.push(
       `order key ${source.order} is none of its keys, so no record is placed`,
     );
-  if (source.provider === 'amplify')
-    messages.push(
-      ...ruleProblems(source.reader.branches).map((m) => `branch rule: ${m}`),
-    );
   return messages.map((m) =>
     problem({ kind: 'dashboard' }, `${source.name} source rule: ${m}`, false, {
       target: { kind: 'source', provider: source.provider },
     }),
   );
 }
+
+/** Every branch rule's problems (its checks can't run), at the settings
+ * level that holds the rule, as item rules' are (0.4.0 Design *Window
+ * hint and problems*). */
+export const branchRuleProblems = (
+  held: readonly { place: SettingsPlace; settings: Settings }[],
+): Problem[] =>
+  held.flatMap(({ place, settings }) =>
+    settings.branchRule === undefined
+      ? []
+      : ruleProblems(settings.branchRule).map((m) =>
+          problem(levelOfPlace(place), `branch rule: ${m}`, false, {
+            target: { kind: 'settings', place, field: 'branchRule' },
+          }),
+        ),
+  );

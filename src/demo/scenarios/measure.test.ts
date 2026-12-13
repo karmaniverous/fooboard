@@ -4,7 +4,8 @@
  * with each provider error mapped as on a real board: a rejected token
  * (`401`) asks for a credential, a faulted repo (`500`) shows *Error*, a
  * missing branch and a branch no workflow runs on show *no records*; and
- * C-23's badges, live runs and unmapped runs as they were.
+ * C-23's badges and live runs as they were, and its unmapped runs with
+ * the opening dev commit's Lint run on *web-app*, which counts no item.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -53,6 +54,10 @@ describe('the measurement scenario', () => {
       ).toEqual([
         'acme/api-core hotfix/login',
         'acme/payments dev',
+        // Two web-app dev runs count no item: the newest, and the newer of
+        // the two created at the same second (ties keep the page's order,
+        // newest first, as GitHub lists runs).
+        'acme/web-app dev',
         'acme/web-app dev',
       ]);
     },

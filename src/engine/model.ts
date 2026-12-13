@@ -68,7 +68,7 @@ export function buildModel(
       ],
       (p) => p.id,
     ),
-    amplifyBranches: groups.flatMap((g) => g.branches),
+    amplifyBranches: groups.flatMap((g) => (g.branches ? [g.branches] : [])),
     ...extras,
   };
 }

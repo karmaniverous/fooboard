@@ -10,21 +10,28 @@
  *
  * @module
  */
-import type { JSONValue } from 'json-p3';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { PanelTabs } from '@/components/SidePanel';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Dashboard } from '@/domain/config/dashboard';
 import { sourcesWithItems } from '@/domain/model/sources';
-import type { Problem } from '@/domain/problems/problem';
+import type { EditTarget, Problem } from '@/domain/problems/problem';
+import { isWindowHint } from '@/domain/problems/runtime';
 
 import type { EditorDraft } from './draft';
-import { EditFocusContext, EDITOR_TABS, type EditorTab } from './editTarget';
+import {
+  EditFocusContext,
+  EDITOR_TABS,
+  type EditorTab,
+  focusKeys,
+  tabFor,
+} from './editTarget';
 import { GeneralEditor } from './GeneralEditor';
 import { NotSaved } from './NotSaved';
 import { RowsEditor } from './RowsEditor';
 import {
+  type BranchSample,
   BranchSamplesContext,
   type RuleSamples,
   RuleSamplesContext,
@@ -71,20 +78,32 @@ export function DashboardEditor({
   unknown?: readonly UnknownCell[];
   /** The board's records per source, for rule previews. */
   samples?: RuleSamples;
-  /** The Amplify branch list entries read, for the branch rule. */
-  branchSamples?: readonly JSONValue[];
+  /** The Amplify branch lists read, for the branch rule. */
+  branchSamples?: readonly BranchSample[];
   /** The board's problems shown (the Sources tab lists its own). */
   problems?: readonly Problem[];
 }): React.JSX.Element {
   const [tab, setTab] = useState<EditorTab>(draft?.tab ?? 'General');
+  // What the editor is opened on: the draft, then any item a tab opens
+  // (a window hint's row settings).
+  const [opened, setOpened] = useState(draft);
+  const [seenDraft, setSeenDraft] = useState(draft);
+  if (seenDraft !== draft) {
+    setSeenDraft(draft);
+    setOpened(draft);
+  }
   const root = useRef<HTMLDivElement>(null);
   const focus = useMemo(
-    () => ({ focus: draft?.focus ?? [], check: draft?.check }),
-    [draft],
+    () => ({ focus: opened?.focus ?? [], check: opened?.check }),
+    [opened],
   );
   useEffect(() => {
-    if (root.current && draft?.focus) focusItem(root.current, draft.focus);
-  }, [draft]);
+    if (root.current && opened?.focus) focusItem(root.current, opened.focus);
+  }, [opened]);
+  const open = (target: EditTarget) => {
+    setTab(tabFor(target));
+    setOpened({ tab: tabFor(target), focus: focusKeys(target) });
+  };
   const withItems = sourcesWithItems(dashboard);
   const { update, error } = useValidatedChange(onChange);
   const props = { dashboard, onChange: update };
@@ -130,7 +149,10 @@ export function DashboardEditor({
                 <TabsContent value="Sources">
                   <SourcesEditor
                     {...props}
-                    hints={problems.filter((p) => p.target?.kind === 'source')}
+                    hints={problems.filter(
+                      (p) => p.target?.kind === 'source' || isWindowHint(p),
+                    )}
+                    onOpen={open}
                   />
                 </TabsContent>
                 <TabsContent value="Statuses">

@@ -17,6 +17,7 @@ import { sortCredentials } from '@/credentials/credentialOrder';
 import type { Dashboard } from '@/domain/config/dashboard';
 import { ITEM_NAME_PATH } from '@/domain/model/keys';
 import type { SettingsPlace } from '@/domain/settings/places';
+import { isReaderField } from '@/domain/settings/reader';
 import { readsAt, type SettingEntry as Entry } from '@/domain/settings/reads';
 import { inheritedAt } from '@/domain/settings/resolve';
 
@@ -33,6 +34,7 @@ import {
   shadowWords,
   unlabelledGroup,
 } from './origins';
+import { ReaderControl } from './ReaderControl';
 import {
   type EntryValue,
   inheritedValue,
@@ -110,8 +112,20 @@ export function SettingEntry({
       </div>
       <span className="text-muted-foreground">{entryDescription(entry)}</span>
       <div className="flex flex-wrap items-center gap-2">
-        {entry.field === 'itemRules' ? (
-          own !== undefined && typeof own !== 'string' ? (
+        {isReaderField(entry.field) && inherited.value !== undefined ? (
+          <ReaderControl
+            dashboard={d}
+            place={place}
+            field={entry.field}
+            own={own}
+            inherited={inherited.value}
+            fallback={fallback}
+            label={label}
+            target={key}
+            onSet={set}
+          />
+        ) : entry.field === 'itemRules' ? (
+          typeof own === 'object' ? (
             <RuleEditor
               label={label}
               rule={own}

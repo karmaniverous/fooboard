@@ -29,7 +29,7 @@ A share is one JSON object:
 ```text
 format         "fooboard-share"
 formatVersion  1
-schemaVersion  8
+schemaVersion  9
 dashboards     an array of one dashboard (or more)
 credentials    null
 ```
@@ -41,6 +41,7 @@ Its full JSON Schema (draft 2020-12): https://www.fooboard.dev/ai.schema.json. F
 - `id` and `name`.
 - `credentials`: `[{ "id": "gh", "kind": "github", "label": "acme GitHub" }, { "id": "aws-prod", "kind": "aws", "label": "acme AWS prod" }]`.
 - `settings`: `{ "githubToken": "gh" }`, and `"awsKey": "aws-prod"` when there are Amplify rows: which credential cells read with. A column, row, group or cell can set its own `settings` with the same fields, for example `{ "awsKey": "aws-staging" }` on the stages of another AWS account.
+- Leave the reader settings out unless the user asks how much of each row's history fooboard reads; the defaults suit most boards. GitHub rows read `runsPerRepo` (1 to 500, default 100: each 100 is one request per repo per poll) and `skipPullRequests` (default `true`); Amplify rows read `jobsPerBranch` (1 to 100, default 20) and `branchRule`, a rule over one entry of Amplify's branch list (`$.branchName`), every branch when left out. Set them in the dashboard's `settings`, a row group's or a row's, for example `{ "runsPerRepo": 200 }`.
 - Leave `settings.hiddenPolling` out unless the user asks how the board polls while its browser tab is hidden. It is `{ "periodMs": 300000, "rampFactor": 0.25 }` by default: hidden, each row polls ever more slowly, each poll `rampFactor` (0.01 to 1) times later than the last, until polls are `periodMs` apart (60000 to 3600000 ms, 1 minute to 1 hour). Only the dashboard's own `settings` has it.
 - `rows`, in board order:
   - a GitHub row: `{ "type": "github", "id": "api-core", "displayName": "api-core", "repo": "acme/api-core" }`;
@@ -84,6 +85,8 @@ Write every rule this way, with all six fields, so fooboard's editors show it as
 - Write every id with letters, digits and hyphens only, short and readable (`api-core`, `prod`, `acme-platform`): a dashboard's id becomes its address (`/d/<id>`), where a dot, slash or space would break the link. Row ids are unique within the dashboard, and so are stage ids, row group ids, column group ids and credential ids.
 - A group's `memberIds` name existing rows (or stages), each in at most one group, and next to each other in board order.
 - `settings.githubToken` names a credential of kind `github`; `settings.awsKey` one of kind `aws`.
+- The reader settings (`runsPerRepo`, `skipPullRequests`, `jobsPerBranch`, `branchRule`) go only in the dashboard's, a row group's or a row's `settings`, never a stage's, a column group's or a cell's (a row's reads serve all its cells); a row sets only its own source's (`runsPerRepo` and `skipPullRequests` on a GitHub row, `jobsPerBranch` and `branchRule` on an Amplify row).
+- Leave `sourceRules` and `customSourceRules` out: the built-in source rules gain fixes and new keys with each fooboard release. A source rule the user customised is a copy that keeps what it had; to gain keys a later release adds, they customise it again.
 - `sourceStageId` names another stage, and sources never form a cycle.
 - A dashboard or credential id that clashes with one already on the user's device is fooboard's to handle: it asks the user about the dashboard and gives the credential a new id.
 
@@ -101,7 +104,7 @@ Three repos, three stages: `dev` from branch `dev`, `release` from `release/**` 
 {
   "format": "fooboard-share",
   "formatVersion": 1,
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "dashboards": [
     {
       "id": "acme",
@@ -197,7 +200,7 @@ Three repos, three stages: `dev` from branch `dev`, `release` from `release/**` 
 
 Its link (the JSON above, minified, as base64url):
 
-https://www.fooboard.dev/#j=eyJmb3JtYXQiOiJmb29ib2FyZC1zaGFyZSIsImZvcm1hdFZlcnNpb24iOjEsInNjaGVtYVZlcnNpb24iOjcsImRhc2hib2FyZHMiOlt7ImlkIjoiYWNtZSIsIm5hbWUiOiJBY21lIiwiY3JlZGVudGlhbHMiOlt7ImlkIjoiZ2giLCJraW5kIjoiZ2l0aHViIiwibGFiZWwiOiJhY21lIEdpdEh1YiJ9XSwic2V0dGluZ3MiOnsiZ2l0aHViVG9rZW4iOiJnaCJ9LCJyb3dzIjpbeyJ0eXBlIjoiZ2l0aHViIiwiaWQiOiJhcGktY29yZSIsImRpc3BsYXlOYW1lIjoiYXBpLWNvcmUiLCJyZXBvIjoiYWNtZS9hcGktY29yZSJ9LHsidHlwZSI6ImdpdGh1YiIsImlkIjoiYXBpLWpvYnMiLCJkaXNwbGF5TmFtZSI6ImFwaS1qb2JzIiwicmVwbyI6ImFjbWUvYXBpLWpvYnMifSx7InR5cGUiOiJnaXRodWIiLCJpZCI6IndlYiIsImRpc3BsYXlOYW1lIjoid2ViIiwicmVwbyI6ImFjbWUvd2ViIn1dLCJzdGFnZXMiOlt7ImlkIjoiZGV2IiwibmFtZSI6ImRldiIsInJ1bGVzIjp7ImdpdGh1YiI6eyJjb21iaW5lIjoiYW5kIiwiY2hlY2tzIjpbeyJwYXRoIjoiJC5icmFuY2giLCJvcGVyYXRvciI6InJlZ2V4IiwidmFsdWUiOiJeZGV2JCIsImlnbm9yZUNhc2UiOmZhbHNlLCJxdWFudGlmaWVyIjoiYW55Iiwibm90IjpmYWxzZX1dfX19LHsiaWQiOiJyZWxlYXNlIiwibmFtZSI6InJlbGVhc2UiLCJzb3VyY2VTdGFnZUlkIjoiZGV2IiwicnVsZXMiOnsiZ2l0aHViIjp7ImNvbWJpbmUiOiJhbmQiLCJjaGVja3MiOlt7InBhdGgiOiIkLmJyYW5jaCIsIm9wZXJhdG9yIjoicmVnZXgiLCJ2YWx1ZSI6Il5yZWxlYXNlLy4rJCIsImlnbm9yZUNhc2UiOmZhbHNlLCJxdWFudGlmaWVyIjoiYW55Iiwibm90IjpmYWxzZX1dfX19LHsiaWQiOiJwcm9kIiwibmFtZSI6InByb2QiLCJzb3VyY2VTdGFnZUlkIjoicmVsZWFzZSIsInJ1bGVzIjp7ImdpdGh1YiI6eyJjb21iaW5lIjoiYW5kIiwiY2hlY2tzIjpbeyJwYXRoIjoiJC5icmFuY2giLCJvcGVyYXRvciI6InJlZ2V4IiwidmFsdWUiOiJebWFpbiQiLCJpZ25vcmVDYXNlIjpmYWxzZSwicXVhbnRpZmllciI6ImFueSIsIm5vdCI6ZmFsc2V9XX19fV19XSwiY3JlZGVudGlhbHMiOm51bGx9
+https://www.fooboard.dev/#j=eyJmb3JtYXQiOiJmb29ib2FyZC1zaGFyZSIsImZvcm1hdFZlcnNpb24iOjEsInNjaGVtYVZlcnNpb24iOjksImRhc2hib2FyZHMiOlt7ImlkIjoiYWNtZSIsIm5hbWUiOiJBY21lIiwiY3JlZGVudGlhbHMiOlt7ImlkIjoiZ2giLCJraW5kIjoiZ2l0aHViIiwibGFiZWwiOiJhY21lIEdpdEh1YiJ9XSwic2V0dGluZ3MiOnsiZ2l0aHViVG9rZW4iOiJnaCJ9LCJyb3dzIjpbeyJ0eXBlIjoiZ2l0aHViIiwiaWQiOiJhcGktY29yZSIsImRpc3BsYXlOYW1lIjoiYXBpLWNvcmUiLCJyZXBvIjoiYWNtZS9hcGktY29yZSJ9LHsidHlwZSI6ImdpdGh1YiIsImlkIjoiYXBpLWpvYnMiLCJkaXNwbGF5TmFtZSI6ImFwaS1qb2JzIiwicmVwbyI6ImFjbWUvYXBpLWpvYnMifSx7InR5cGUiOiJnaXRodWIiLCJpZCI6IndlYiIsImRpc3BsYXlOYW1lIjoid2ViIiwicmVwbyI6ImFjbWUvd2ViIn1dLCJzdGFnZXMiOlt7ImlkIjoiZGV2IiwibmFtZSI6ImRldiIsInJ1bGVzIjp7ImdpdGh1YiI6eyJjb21iaW5lIjoiYW5kIiwiY2hlY2tzIjpbeyJwYXRoIjoiJC5icmFuY2giLCJvcGVyYXRvciI6InJlZ2V4IiwidmFsdWUiOiJeZGV2JCIsImlnbm9yZUNhc2UiOmZhbHNlLCJxdWFudGlmaWVyIjoiYW55Iiwibm90IjpmYWxzZX1dfX19LHsiaWQiOiJyZWxlYXNlIiwibmFtZSI6InJlbGVhc2UiLCJzb3VyY2VTdGFnZUlkIjoiZGV2IiwicnVsZXMiOnsiZ2l0aHViIjp7ImNvbWJpbmUiOiJhbmQiLCJjaGVja3MiOlt7InBhdGgiOiIkLmJyYW5jaCIsIm9wZXJhdG9yIjoicmVnZXgiLCJ2YWx1ZSI6Il5yZWxlYXNlLy4rJCIsImlnbm9yZUNhc2UiOmZhbHNlLCJxdWFudGlmaWVyIjoiYW55Iiwibm90IjpmYWxzZX1dfX19LHsiaWQiOiJwcm9kIiwibmFtZSI6InByb2QiLCJzb3VyY2VTdGFnZUlkIjoicmVsZWFzZSIsInJ1bGVzIjp7ImdpdGh1YiI6eyJjb21iaW5lIjoiYW5kIiwiY2hlY2tzIjpbeyJwYXRoIjoiJC5icmFuY2giLCJvcGVyYXRvciI6InJlZ2V4IiwidmFsdWUiOiJebWFpbiQiLCJpZ25vcmVDYXNlIjpmYWxzZSwicXVhbnRpZmllciI6ImFueSIsIm5vdCI6ZmFsc2V9XX19fV19XSwiY3JlZGVudGlhbHMiOm51bGx9
 
 ## Example 2: GitHub and Amplify, previews and groups
 
@@ -215,7 +218,7 @@ Two API repos deployed by GitHub Actions and two web apps on Amplify Hosting, gr
 {
   "format": "fooboard-share",
   "formatVersion": 1,
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "dashboards": [
     {
       "id": "acme-platform",

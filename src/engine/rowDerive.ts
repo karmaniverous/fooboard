@@ -15,6 +15,7 @@ import type { AmplifyRow, GithubRow, Row } from '@/domain/config/row';
 import type { Stage } from '@/domain/config/stage';
 import { sourceRuleFor } from '@/domain/model/sources';
 import { cellCredentials, credentialName } from '@/domain/settings/credentials';
+import { amplifyReadingOf, githubReadingOf } from '@/domain/settings/readings';
 import { resolveSetting } from '@/domain/settings/resolve';
 import { appKey } from '@/lib/amplify/rowJobs';
 import { isOverPollingShare } from '@/lib/github';
@@ -97,6 +98,7 @@ export function githubContext(
     stages,
     rulesFor: (row: GithubRow, stageId) =>
       cellRulesFor(dashboard, row, stageId),
+    readingOf: (row) => githubReadingOf(dashboard, row),
     overBudget: overBudget(env, credentialId),
     boostOf: env.boostOf,
     now: env.now(),
@@ -115,6 +117,7 @@ export function amplifyContext(
     stages: dashboard.stages,
     rulesFor: (row: AmplifyRow, stageId) =>
       cellRulesFor(dashboard, row, stageId),
+    readingOf: (row) => amplifyReadingOf(dashboard, row),
     keyFor: (row, stageId) =>
       resolveSetting(dashboard, row, stageId, 'awsKey').value,
     hasReader: (id) => env.providers.amplify(id) !== undefined,

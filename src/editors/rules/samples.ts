@@ -25,8 +25,25 @@ export const SourcesWithItemsContext = createContext<readonly Provider[]>([
   'github',
 ]);
 
-/** Entries of the Amplify branch lists read, for the branch rule. */
-export const BranchSamplesContext = createContext<readonly JSONValue[]>([]);
+/** One Amplify app's branch list entries, and the rows reading the
+ * app. */
+export interface BranchSample {
+  rowIds: readonly string[];
+  branches: readonly JSONValue[];
+}
+
+/** The Amplify branch lists read, for the branch rule. */
+export const BranchSamplesContext = createContext<readonly BranchSample[]>([]);
+
+/** The branch list entries of the apps any of `rowIds` reads (the branch
+ * rule's sample at a place: its rows' apps; 0.4.0, Decision 130.3). */
+export const branchesOf = (
+  samples: readonly BranchSample[],
+  rowIds: readonly string[],
+): JSONValue[] =>
+  samples
+    .filter((s) => s.rowIds.some((id) => rowIds.includes(id)))
+    .flatMap((s) => s.branches);
 
 /** The board's records for `provider` (none outside a board). */
 export const useRuleSamples = (

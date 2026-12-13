@@ -1,18 +1,19 @@
 /**
  * Tests for the Sources tab: a customised rule's keys (add a key and a
  * translation, give it a value), the only items where builder adding a
- * filter check to its keep rule, the Amplify reader's clamp, deleting a
- * key, and a chosen copy that can't be removed.
+ * filter check to its keep rule, deleting a key, and a chosen copy that
+ * can't be removed; the note pointing to the reader settings, and the
+ * window hints listed with a link to each row's settings.
  *
  * @module
  */
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { type Dashboard, DashboardSchema } from '@/domain/config/dashboard';
 import { give } from '@/domain/model/ruleBuilders';
-import { MAX_AMPLIFY_JOBS_PER_BRANCH } from '@/domain/model/sourceRule';
+import { windowHint } from '@/domain/problems/runtime';
 import { expand } from '@/test/openItem';
 
 import { itemsWherePath } from '../rules/itemsWhere';
@@ -81,20 +82,13 @@ describe('SourcesEditor', () => {
   // Queries avoid getByRole over the whole tab: two customised rules make
   // a large DOM, and role queries over it ran past the timeout under
   // coverage. Translation editing is covered in KeysEditor.test.tsx.
-  it("clamps Amplify's jobs per branch, deletes a key, and keeps a chosen copy", () => {
+  it('deletes a key, and keeps a chosen copy', () => {
     const saved: Dashboard[] = [];
     render(<Harness saved={saved} />);
     fireEvent.click(screen.getAllByText('Customise')[1]);
     const amplify = () =>
       saved.at(-1)?.customSourceRules.find((r) => r.provider === 'amplify');
-    const jobs = screen.getByLabelText('Jobs per branch');
-    fireEvent.change(jobs, {
-      target: { value: String(MAX_AMPLIFY_JOBS_PER_BRANCH + 1) },
-    });
-    fireEvent.blur(jobs);
-    expect(amplify()?.reader).toMatchObject({
-      jobsPerBranch: MAX_AMPLIFY_JOBS_PER_BRANCH,
-    });
+    expect(screen.queryByLabelText('Jobs per branch')).toBeNull();
     const section = screen.getByLabelText('Source rule Amplify (custom)');
     fireEvent.click(within(section).getByText(/^Record keys/));
     fireEvent.click(within(section).getByText('Add key'));
@@ -105,5 +99,56 @@ describe('SourcesEditor', () => {
     // The first copy (GitHub) is still chosen, so it can't be removed.
     const github = screen.getByLabelText('Source rule GitHub (custom)');
     expect(within(github).getByText('Remove').closest('button')).toBeDisabled();
+  });
+
+  it("points to the reader settings, and links each window hint to its row's settings", () => {
+    const onOpen = vi.fn();
+    const hint = windowHint(
+      { rowId: 'api', stageId: 'prod' },
+      { provider: 'github', runsPerRepo: 100 },
+    );
+    const withRow = DashboardSchema.parse({
+      ...start,
+      rows: [
+        {
+          type: 'github',
+          id: 'api',
+          repo: 'acme/api',
+          displayName: 'Api Core',
+        },
+      ],
+    });
+    render(
+      <SourcesEditor
+        dashboard={withRow}
+        onChange={vi.fn()}
+        hints={[hint]}
+        onOpen={onOpen}
+      />,
+    );
+    expect(
+      screen.getByText(
+        /is in the settings of the dashboard, a row group or a row/,
+      ),
+    ).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: "Open the dashboard's reader settings",
+      }),
+    );
+    expect(onOpen).toHaveBeenLastCalledWith({
+      kind: 'settings',
+      place: { level: 'dashboard' },
+      field: 'runsPerRepo',
+    });
+    const list = screen.getByRole('list', { name: 'Source problems' });
+    expect(within(list).getByText(hint.message)).toBeVisible();
+    fireEvent.click(
+      // The level is lowercased; the row's name keeps its capitals.
+      within(list).getByRole('button', {
+        name: "Open row Api Core's settings",
+      }),
+    );
+    expect(onOpen).toHaveBeenLastCalledWith(hint.target);
   });
 });

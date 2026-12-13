@@ -12,7 +12,9 @@
  * v6 → v7 gives each dashboard an empty list of dismissed unmapped-run
  * patterns (`migrateV7.ts`, spec 0.2.0 §3.I). v7 → v8 gives each
  * dashboard's settings `hiddenPolling` with the v8 defaults
- * (`migrateV8.ts`, spec §3.L).
+ * (`migrateV8.ts`, spec §3.L). v8 → v9 moves the chosen custom source
+ * rule's reader options into the dashboard's settings and drops custom
+ * rules equal to the 0.3.1 built-ins (`migrateV9.ts`, 0.4.0).
  * Steps are pure and idempotent.
  *
  * @module
@@ -22,6 +24,7 @@ import { z } from 'zod';
 import { toV6 } from './migrateV6';
 import { toV7 } from './migrateV7';
 import { toV8 } from './migrateV8';
+import { toV9 } from './migrateV9';
 import type { ConfigRoot } from './root';
 import { ConfigRootSchema, CURRENT_SCHEMA_VERSION } from './root';
 
@@ -76,6 +79,7 @@ const migrations: Partial<Record<number, Migration>> = {
   5: toV6,
   6: toV7,
   7: toV8,
+  8: toV9,
 };
 
 /** The data model version `input` says it was written with (0: none). */

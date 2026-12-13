@@ -134,6 +134,7 @@ export function BoardScreen({
             dashboard={dashboard}
             onChange={onChange}
             onOpenSettings={onOpenSettings}
+            branchSamples={model.amplifyBranches}
           >
             <BoardViewport
               dashboard={dashboard}

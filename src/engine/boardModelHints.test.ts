@@ -1,9 +1,10 @@
 /**
  * Tests for the board model's window hints (spec.md §4.3.7 *Reader
- * options*): when a GitHub repo's runs or an Amplify branch's jobs come
- * back as many as the source rule reads, each empty (*No records*) cell
- * of the rows reading them gets a dismissable hint that opens the Sources
- * tab; a read that comes back short gives none.
+ * options*; 0.4.0): when a GitHub repo's runs or an Amplify branch's
+ * jobs come back as many as a row reads (its *Runs per repo* or *Jobs
+ * per branch*), each empty (*No records*) cell of the rows reading them
+ * gets a dismissable hint that opens the row's settings; a read that
+ * comes back short gives none.
  *
  * @module
  */
@@ -17,43 +18,46 @@ import { EMPTY_STATES } from '@/domain/derivation';
 import { never } from '@/domain/model/ruleBuilders';
 import { sourceRuleFor } from '@/domain/model/sources';
 import type { Problem } from '@/domain/problems/problem';
+import { isWindowHint } from '@/domain/problems/runtime';
 import { rowSetting } from '@/domain/settings/resolve';
 import { customiseSource } from '@/editors/sources/customSource';
 import { fullModel } from '@/test/boardModel';
 
 import { cellKey } from './types';
 
-/** The demo with `provider`'s source reading a single record. Amplify's
- * keeps none of the jobs it reads, so a cell whose branch was read full
- * (one job) still shows *No records*: Amplify hints only where a matching
- * branch's own read came back full (spec 0.2.0 §3.B), and a custom rule
- * changing only the reader and `keep` is judged per branch (Decision
- * 103). */
+/** The demo with `provider`'s rows reading a single record (the
+ * dashboard's *Runs per repo* or *Jobs per branch* 1). Amplify's source
+ * rule keeps none of the jobs it reads, so a cell whose branch was read
+ * full (one job) still shows *No records*: Amplify hints only where a
+ * matching branch's own read came back full (spec 0.2.0 §3.B), and a
+ * custom rule changing only `keep` is judged per branch (Decision 103). */
 function readingOne(provider: Provider): Dashboard {
+  if (provider === 'github')
+    return {
+      ...measureBoard,
+      settings: { ...measureBoard.settings, runsPerRepo: 1 },
+    };
   const custom = customiseSource(
     measureBoard,
     sourceRuleFor(measureBoard, provider).id,
   );
   return {
     ...custom,
+    settings: { ...custom.settings, jobsPerBranch: 1 },
     customSourceRules: custom.customSourceRules.map((rule) =>
-      rule.provider === 'github'
-        ? { ...rule, reader: { ...rule.reader, runs: 1 } }
-        : {
-            ...rule,
-            keep: never,
-            reader: { ...rule.reader, jobsPerBranch: 1 },
-          },
+      rule.provider === 'amplify' ? { ...rule, keep: never } : rule,
     ),
   };
 }
 
+/** The window hints for `provider`'s rows. */
 const hints = (problems: Problem[], provider: Provider) =>
   problems.filter(
     (p) =>
-      p.target?.kind === 'source' &&
-      'provider' in p.target &&
-      p.target.provider === provider,
+      isWindowHint(p) &&
+      p.target?.kind === 'settings' &&
+      p.target.field ===
+        (provider === 'github' ? 'runsPerRepo' : 'jobsPerBranch'),
   );
 
 describe('board model window hints', () => {
@@ -74,6 +78,11 @@ describe('board model window hints', () => {
         expect(hint.dismissable).toBe(true);
         const { level } = hint;
         if (level.kind !== 'cell') throw new Error('not a cell hint');
+        expect(hint.target).toMatchObject({
+          kind: 'settings',
+          place: { level: 'row', rowId: level.rowId },
+        });
+        expect(hint.message).toMatch(/^read 1 (runs|jobs per branch),/);
         const row = dashboard.rows.find((r) => r.id === level.rowId);
         expect(row?.type).toBe(provider === 'github' ? 'github' : 'amplify');
         const cell = model.cells[cellKey(level.rowId, level.stageId)];

@@ -12,7 +12,7 @@
     },
     "schemaVersion": {
       "type": "number",
-      "const": 8
+      "const": 9
     },
     "dashboards": {
       "minItems": 1,
@@ -184,6 +184,22 @@
                   "$ref": "#/$defs/Rule"
                 }
               }
+            },
+            "runsPerRepo": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "skipPullRequests": {
+              "type": "boolean"
+            },
+            "jobsPerBranch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "branchRule": {
+              "$ref": "#/$defs/Rule"
             },
             "requestsInFlight": {
               "default": {
@@ -479,6 +495,22 @@
               "$ref": "#/$defs/Rule"
             }
           }
+        },
+        "runsPerRepo": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "skipPullRequests": {
+          "type": "boolean"
+        },
+        "jobsPerBranch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "branchRule": {
+          "$ref": "#/$defs/Rule"
         }
       }
     },
@@ -915,28 +947,12 @@
               "type": "string",
               "minLength": 1
             },
+            "reader": {
+              "not": {}
+            },
             "provider": {
               "type": "string",
               "const": "github"
-            },
-            "reader": {
-              "default": {
-                "excludePullRequests": true,
-                "runs": 100
-              },
-              "type": "object",
-              "properties": {
-                "excludePullRequests": {
-                  "default": true,
-                  "type": "boolean"
-                },
-                "runs": {
-                  "default": 100,
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 500
-                }
-              }
             }
           },
           "required": [
@@ -1090,34 +1106,12 @@
               "type": "string",
               "minLength": 1
             },
+            "reader": {
+              "not": {}
+            },
             "provider": {
               "type": "string",
               "const": "amplify"
-            },
-            "reader": {
-              "default": {
-                "jobsPerBranch": 20,
-                "branches": {
-                  "combine": "and",
-                  "checks": []
-                }
-              },
-              "type": "object",
-              "properties": {
-                "jobsPerBranch": {
-                  "default": 20,
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 100
-                },
-                "branches": {
-                  "default": {
-                    "combine": "and",
-                    "checks": []
-                  },
-                  "$ref": "#/$defs/Rule"
-                }
-              }
             }
           },
           "required": [

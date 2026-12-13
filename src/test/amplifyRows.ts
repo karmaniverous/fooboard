@@ -15,6 +15,12 @@ import { cellRulesFor } from '@/domain/config/cellRules';
 import type { Dashboard } from '@/domain/config/dashboard';
 import type { AmplifyRow } from '@/domain/config/row';
 import { sourceRuleFor } from '@/domain/model/sources';
+import { always } from '@/domain/rules/always';
+import {
+  type AmplifyReading,
+  DEFAULT_AMPLIFY_JOBS_PER_BRANCH,
+} from '@/domain/settings/reader';
+import { amplifyReadingOf } from '@/domain/settings/readings';
 import { resolveSetting } from '@/domain/settings/resolve';
 import type { AmplifyContext } from '@/engine/amplifyRow';
 import { appSearch } from '@/engine/appSearch';
@@ -29,7 +35,13 @@ import { simAmplifyReaderFor } from './simDemo';
 /** The demo AWS key. */
 export const AWS = 'demo-aws';
 const readerFor = simAmplifyReaderFor();
-export const amplifySource = sourceRuleFor(measureBoard, 'amplify');
+const amplifySource = sourceRuleFor(measureBoard, 'amplify');
+
+/** What an Amplify row reads with no reader setting at any level. */
+export const DEFAULT_AMPLIFY_READING: AmplifyReading = {
+  jobsPerBranch: DEFAULT_AMPLIFY_JOBS_PER_BRANCH,
+  branchRule: always,
+};
 
 /** A demo Amplify row by id. */
 export const rowOf = (id: string): AmplifyRow => {
@@ -47,6 +59,7 @@ export const amplifyCtx = (
   client,
   stages: dashboard.stages,
   rulesFor: (row, stageId) => cellRulesFor(dashboard, row, stageId),
+  readingOf: (row) => amplifyReadingOf(dashboard, row),
   keyFor: (row, stageId) =>
     resolveSetting(dashboard, row, stageId, 'awsKey').value,
   hasReader: () => hasReader,
@@ -66,6 +79,7 @@ export async function seedApp(
   appId: string,
   branchesOnly = false,
   key = AWS,
+  reading: AmplifyReading = DEFAULT_AMPLIFY_READING,
 ): Promise<void> {
   const reader = readerFor({ credentialId: key, region });
   const branches = await reader.listBranches(appId);
@@ -74,8 +88,8 @@ export async function seedApp(
     fetched(branches),
   );
   if (branchesOnly) return;
-  const max = amplifySource.reader.jobsPerBranch;
-  for (const branch of chosenBranches(branches, amplifySource.reader))
+  const { jobsPerBranch: max, branchRule } = reading;
+  for (const branch of chosenBranches(branches, branchRule))
     client.setQueryData(
       amplifyKey(key, { call: 'jobs', region, appId, branch, max }),
       fetched(await reader.listJobs(appId, branch, max)),

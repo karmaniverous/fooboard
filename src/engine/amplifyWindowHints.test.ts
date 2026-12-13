@@ -23,12 +23,14 @@ import { RESERVED_KEYS } from '@/domain/model/keys';
 import { give } from '@/domain/model/ruleBuilders';
 import type { SourceRule, SourceRuleOf } from '@/domain/model/sourceRule';
 import { sourceRuleFor } from '@/domain/model/sources';
+import { isWindowHint } from '@/domain/problems/runtime';
 import { branchRule } from '@/domain/rules/branch';
+import { amplifyReadingOf } from '@/domain/settings/readings';
 import { customiseSource, updateSource } from '@/editors/sources/customSource';
 import { amplifyBranch, amplifyJobSummary } from '@/lib/amplify/sdkShapes';
 import { createQueryEnv } from '@/query/client';
 import { amplifyKey } from '@/query/keys';
-import { AWS } from '@/test/amplifyRows';
+import { AWS, DEFAULT_AMPLIFY_READING, rowOf } from '@/test/amplifyRows';
 import { fetched } from '@/test/fakeReaders';
 import { simProviders, simTransport } from '@/test/simDemo';
 
@@ -38,7 +40,7 @@ import type { DeriveEnv, RowEntry } from './rowDerive';
 
 const [APP] = MEASURE_AMPLIFY_APPS['marketing-site'];
 const ROW = 'marketing-site';
-const MAX = sourceRuleFor(measureBoard, 'amplify').reader.jobsPerBranch;
+const MAX = DEFAULT_AMPLIFY_READING.jobsPerBranch;
 
 /** The app's branches, and whether each one's read comes back full (as
  * many jobs as the reader asks for) or short (one job). */
@@ -110,17 +112,13 @@ const emptyRow = (dashboard: Dashboard): RowEntry => ({
 
 /** The stages of the marketing site's row that get a window hint. */
 function hintedStages(dashboard: Dashboard): string[] {
-  const env = seededEnv(
-    sourceRuleFor(dashboard, 'amplify').reader.jobsPerBranch,
-  );
+  const env = seededEnv(amplifyReadingOf(dashboard, rowOf(ROW)).jobsPerBranch);
   const rows = new Map([[ROW, emptyRow(dashboard)]]);
   return [...planGroups(env, dashboard).values()]
     .filter((plan) => plan.kind === 'amplify' && plan.app.appId === APP.appId)
     .flatMap((plan) => computeGroup(env, dashboard, plan, rows).problems)
     .flatMap((p) =>
-      p.target?.kind === 'source' && p.level.kind === 'cell'
-        ? [p.level.stageId]
-        : [],
+      isWindowHint(p) && p.level.kind === 'cell' ? [p.level.stageId] : [],
     );
 }
 
@@ -153,6 +151,7 @@ describe('appState', () => {
       env.client,
       { credentialId: AWS, ...APP },
       sourceRuleFor(measureBoard, 'amplify'),
+      DEFAULT_AMPLIFY_READING,
     );
     expect(state.full).toBe(true);
     expect(state.readBranches).toEqual(
@@ -180,11 +179,11 @@ describe('Amplify window hints, per branch', () => {
     expect(hintedStages(board)).toContain('texas');
   });
 
-  it('judges per branch under a custom rule changing only Jobs per branch', () => {
-    const board = withCustomAmplify((rule) => ({
-      ...rule,
-      reader: { ...rule.reader, jobsPerBranch: MAX + 1 },
-    }));
+  it("judges per branch with the dashboard's Jobs per branch set", () => {
+    const board = {
+      ...measureBoard,
+      settings: { ...measureBoard.settings, jobsPerBranch: MAX + 1 },
+    };
     const hinted = hintedStages(board);
     expect(hinted).toContain('prod');
     expect(hinted).not.toContain('dev');

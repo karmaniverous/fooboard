@@ -1,8 +1,10 @@
 /**
  * Tests for unmapped Amplify jobs: a kept job no cell reading its app
  * places, with each reading row's reason, judged against only the cells
- * that read the app (spec.md §3.12), and what the panel shows when its
- * raw data is incomplete.
+ * that read the app (spec.md §3.12) and, across rows reading different
+ * windows, judged once against only the rows whose window holds it
+ * (Decision 128.1); and what the panel shows when its raw data is
+ * incomplete.
  *
  * @module
  */
@@ -45,13 +47,10 @@ const rules: CellRules = {
   set: presetById(PRESET_IDS.amplify),
   order: BUILTIN_ORDER_KEYS.amplify,
 };
+const readers = (rows: AmplifyRow[]) =>
+  rows.map((r) => ({ row: r, stageIds: ['prod'] }));
 const unmapped = (records: RecordDoc[], rows = [row('site')]) =>
-  amplifyUnmapped(
-    rows.map((r) => ({ row: r, stageIds: ['prod'] })),
-    () => rules,
-    key,
-    records,
-  );
+  amplifyUnmapped([{ readers: readers(rows), records }], () => rules, key);
 
 describe('amplifyUnmapped', () => {
   it('lists a job no row places, with each row reading its app', () => {
@@ -122,9 +121,13 @@ describe('amplifyUnmapped', () => {
   });
 
   it('lists nothing for an app no row reads', () => {
-    expect(amplifyUnmapped([], () => rules, key, [{ branch: 'x' }])).toEqual(
-      [],
-    );
+    expect(
+      amplifyUnmapped(
+        [{ readers: [], records: [{ branch: 'x' }] }],
+        () => rules,
+        key,
+      ),
+    ).toEqual([]);
   });
 
   it('judges a job against only the cells that read its app', () => {
@@ -138,10 +141,58 @@ describe('amplifyUnmapped', () => {
       [BUILTIN_ORDER_KEYS.amplify]: '2026-10-01T00:00:00Z',
     };
     const judged = (stageIds: string[]) =>
-      amplifyUnmapped([{ row: row('site'), stageIds }], byStage, key, [
-        develop,
-      ]);
+      amplifyUnmapped(
+        [{ readers: [{ row: row('site'), stageIds }], records: [develop] }],
+        byStage,
+        key,
+      );
     expect(judged(['prod'])).toHaveLength(1);
     expect(judged(['prod', 'dev'])).toEqual([]);
+  });
+
+  it('judges a job once, against only the rows whose window holds it', () => {
+    const job = (jobId: string) => ({
+      branch: 'feature/x',
+      [BUILTIN_ORDER_KEYS.amplify]: '2026-10-01T00:00:00Z',
+      _raw: { branch: 'feature/x', job: { jobId }, source: { appId: 'app1' } },
+    });
+    // Row a reads 2 jobs per branch, row b 1: job 1 is in both windows,
+    // job 2 only in a's.
+    const runs = amplifyUnmapped(
+      [
+        { readers: readers([row('a')]), records: [job('1'), job('2')] },
+        { readers: readers([row('b')]), records: [job('1')] },
+      ],
+      () => rules,
+      key,
+    );
+    expect(runs.map((r) => [r.id, r.rows.map((x) => x.rowId)])).toEqual([
+      [`amplify:${key}:feature/x#1`, ['a', 'b']],
+      [`amplify:${key}:feature/x#2`, ['a']],
+    ]);
+  });
+
+  it('places a job for the row whose window holds it, unmapped for no other', () => {
+    const main = {
+      branch: 'main',
+      [BUILTIN_ORDER_KEYS.amplify]: '2026-10-01T00:00:00Z',
+      _raw: { branch: 'main', job: { jobId: '9' }, source: { appId: 'app1' } },
+    };
+    // Only row a's window holds it, and row a places it: not unmapped,
+    // although row b (which doesn't read it) would not place it either.
+    const byRow = (r: AmplifyRow): CellRules => ({
+      ...rules,
+      stage: branchRule(r.id === 'a' ? 'main' : 'develop'),
+    });
+    expect(
+      amplifyUnmapped(
+        [
+          { readers: readers([row('a')]), records: [main] },
+          { readers: readers([row('b')]), records: [] },
+        ],
+        byRow,
+        key,
+      ),
+    ).toEqual([]);
   });
 });

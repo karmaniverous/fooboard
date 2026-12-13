@@ -2,9 +2,9 @@
  * Tests for the field picker and previews over real data (spec.md
  * A§4.3.7 *Editing rules*): the picker is a tree over a real record (an
  * Unknown one first), raw data included, writing the picked path into the
- * check; translation rules preview over the records' raw data, the Amplify
- * branch rule over the branch lists read; raw samples and Unknown-first
- * board samples.
+ * check; translation rules preview over the records' raw data; raw
+ * samples and Unknown-first board samples. (The Amplify branch rule's
+ * preview is a setting's: `ReaderSettings.test.tsx`.)
  *
  * @module
  */
@@ -12,21 +12,13 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { UNKNOWN_STATUS_ID } from '@/domain/config/statusSets';
-import { BUILTIN_SOURCES } from '@/domain/model/builtinSources';
 import { all, exists, is } from '@/domain/model/ruleBuilders';
-import { OPEN_ITEM } from '@/test/openItem';
 import { expand } from '@/test/openItem';
 
-import { CustomSourceEditor } from '../sources/CustomSourceEditor';
 import { KeysEditor } from '../sources/KeysEditor';
 import { SHOW_FIELDS } from './FieldPicker';
 import { RuleEditor } from './RuleEditor';
-import {
-  BranchSamplesContext,
-  rawSamples,
-  ruleSamples,
-  RuleSamplesContext,
-} from './samples';
+import { rawSamples, ruleSamples, RuleSamplesContext } from './samples';
 
 const record = {
   workflow: 'CI',
@@ -86,33 +78,6 @@ describe('previews over real data', () => {
     expand('event');
     expect(
       screen.getByText('Rule matches 1 of 2 raw runs'),
-    ).toBeInTheDocument();
-  });
-
-  it('previews the Amplify branch rule over the branches read', () => {
-    const amplify = BUILTIN_SOURCES[1];
-    if (amplify.provider !== 'amplify') throw new Error('not Amplify');
-    render(
-      <BranchSamplesContext
-        value={[{ branchName: 'main' }, { branchName: 'feature/x' }]}
-      >
-        <CustomSourceEditor
-          item={OPEN_ITEM}
-          chosen
-          rule={{
-            ...amplify,
-            reader: {
-              ...amplify.reader,
-              branches: all(is('$.branchName', 'main')),
-            },
-          }}
-          onChange={vi.fn()}
-          onRemove={undefined}
-        />
-      </BranchSamplesContext>,
-    );
-    expect(
-      screen.getByText('Rule matches 1 of 2 branches'),
     ).toBeInTheDocument();
   });
 });
