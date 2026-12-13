@@ -6,7 +6,8 @@
  * row reads is a setting (data model v9, Decision 115): a note points to
  * the settings that hold it. The problems listed at the top are this
  * tab's (translation problems) and the window hints, each hint linking
- * to its row's settings, where more is read.
+ * to its row's settings, where more is read. A chosen custom rule that
+ * lacks keys the built-in gives has a note of its own (Decision 126.3).
  *
  * @module
  */
@@ -31,6 +32,8 @@ import {
   updateSource,
 } from './customSource';
 import { CustomSourceEditor } from './CustomSourceEditor';
+import { keptRuleNotes } from './keptNotes';
+import { KeptRuleNotes } from './KeptRuleNotes';
 
 const optionsFor = (dashboard: Dashboard, provider: Provider) =>
   [...BUILTIN_SOURCES, ...dashboard.customSourceRules]
@@ -59,6 +62,7 @@ export function SourcesEditor({
   onChange,
   hints = [],
   onOpen,
+  onDismiss,
 }: {
   dashboard: Dashboard;
   onChange: (dashboard: Dashboard) => void;
@@ -67,7 +71,11 @@ export function SourcesEditor({
   /** Open the editor at another item (a hint's row settings, the reader
    * settings); absent outside the dashboard editor. */
   onOpen?: (target: EditTarget) => void;
+  /** Dismiss a problem on this device (the kept-rule note). */
+  onDismiss?: (id: string) => void;
 }): React.JSX.Element {
+  const kept = keptRuleNotes(dashboard, hints);
+  const listed = hints.filter((h) => !kept.some((k) => k.note.id === h.id));
   // A custom rule's editor-item key is its source's, while it is chosen.
   const accordion = useAccordion(
     dashboard.customSourceRules.map((r) => ({
@@ -101,12 +109,18 @@ export function SourcesEditor({
           </Button>
         )}
       </p>
-      {hints.length > 0 && (
+      <KeptRuleNotes
+        dashboard={dashboard}
+        notes={kept}
+        onChange={onChange}
+        onDismiss={onDismiss}
+      />
+      {listed.length > 0 && (
         <ul
           aria-label="Source problems"
           className="flex flex-col gap-1 rounded-md border border-status-started p-2 text-xs"
         >
-          {hints.map((h) => {
+          {listed.map((h) => {
             const target = h.target;
             return (
               <li key={h.id} className="flex flex-wrap items-baseline gap-2">

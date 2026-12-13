@@ -3,7 +3,10 @@
  * translation, give it a value), the only items where builder adding a
  * filter check to its keep rule, deleting a key, and a chosen copy that
  * can't be removed; the note pointing to the reader settings, and the
- * window hints listed with a link to each row's settings.
+ * window hints listed with a link to each row's settings; *Customise*
+ * copying the built-in's steps, and the note on a chosen custom rule
+ * lacking them (Decision 126.3): *Customise the built-in again*, and
+ * dismissal.
  *
  * @module
  */
@@ -12,7 +15,10 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { type Dashboard, DashboardSchema } from '@/domain/config/dashboard';
+import { builtinSourceFor } from '@/domain/model/builtinSources';
 import { give } from '@/domain/model/ruleBuilders';
+import { isNestedKey, type SourceRule } from '@/domain/model/sourceRule';
+import { keptRuleNote } from '@/domain/problems/keptRuleNote';
 import { windowHint } from '@/domain/problems/runtime';
 import { expand } from '@/test/openItem';
 
@@ -150,5 +156,63 @@ describe('SourcesEditor', () => {
       }),
     );
     expect(onOpen).toHaveBeenLastCalledWith(hint.target);
+  });
+
+  it("copies the built-in's steps on Customise", () => {
+    const steps = start.customSourceRules[0]?.items?.keys.find(isNestedKey);
+    expect(steps).toEqual(
+      builtinSourceFor('github').items?.keys.find(isNestedKey),
+    );
+  });
+
+  it('notes a chosen custom rule lacking steps, customises again, and dismisses', () => {
+    const builtin = builtinSourceFor('github');
+    const items = builtin.items;
+    if (!items) throw new Error('the built-in GitHub rule has items');
+    const old: SourceRule = {
+      ...builtin,
+      id: 'custom-github',
+      name: 'Old',
+      items: { ...items, keys: items.keys.filter((k) => !isNestedKey(k)) },
+    };
+    const d = DashboardSchema.parse({
+      id: 'd',
+      name: 'd',
+      customSourceRules: [old],
+      sourceRules: { github: old.id, amplify: 'amplify' },
+    });
+    const note = keptRuleNote(d, 'github');
+    if (!note) throw new Error('the old rule lacks steps');
+    const onChange = vi.fn<(d: Dashboard) => void>();
+    const onDismiss = vi.fn();
+    const { rerender } = render(
+      <SourcesEditor
+        dashboard={d}
+        onChange={onChange}
+        hints={[note]}
+        onDismiss={onDismiss}
+      />,
+    );
+    const notes = screen.getByRole('list', { name: 'Source rule notes' });
+    expect(within(notes).getByText(note.message)).toBeVisible();
+    // Listed once: not again among the source problems.
+    expect(screen.queryByRole('list', { name: 'Source problems' })).toBeNull();
+    fireEvent.click(
+      within(notes).getByRole('button', {
+        name: 'Customise the built-in again',
+      }),
+    );
+    const next = onChange.mock.lastCall?.[0];
+    const chosen = next?.customSourceRules.find(
+      (r) => r.id === next.sourceRules.github,
+    );
+    expect(chosen?.items?.keys.some(isNestedKey)).toBe(true);
+    fireEvent.click(within(notes).getByRole('button', { name: 'Dismiss' }));
+    expect(onDismiss).toHaveBeenCalledWith(note.id);
+    // Dismissed: the board no longer lists it, so neither does the tab.
+    rerender(<SourcesEditor dashboard={d} onChange={onChange} hints={[]} />);
+    expect(
+      screen.queryByRole('list', { name: 'Source rule notes' }),
+    ).toBeNull();
   });
 });

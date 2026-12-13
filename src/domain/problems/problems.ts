@@ -2,7 +2,8 @@
  * Rule problems (spec.md A§4.3.7 *Rule problems*): reported, never thrown,
  * at the level that causes them, so the board can mark that spot. This
  * module gathers the problems a configuration has on its own: source
- * rules (A§4.3.7 *Three kinds*), branch rules at the settings level that
+ * rules (A§4.3.7 *Three kinds*) and a kept custom rule's missing
+ * built-in keys (a note, Decision 126.3), branch rules at the settings level that
  * holds them (0.4.0), references that don't resolve, the
  * consistency check over every placement and status rule, stages no stage
  * rule covers, Amplify rows without a GitHub repo or credential (no
@@ -21,6 +22,7 @@ import { unusedPins } from '@/domain/settings/pins';
 import { heldSettings } from '@/domain/settings/places';
 
 import { siteProblems, unusedSourceNotes } from './consistency';
+import { keptRuleNote } from './keptRuleNote';
 import { note, type Problem, problem } from './problem';
 import { referenceProblems } from './references';
 import { ruleSites } from './sites';
@@ -109,6 +111,7 @@ export function configProblems(d: Dashboard): Problem[] {
   const sites = ruleSites(d);
   return [
     ...Object.values(sources).flatMap(sourceRuleProblems),
+    ...PROVIDERS.flatMap((p) => keptRuleNote(d, p) ?? []),
     ...branchRuleProblems(heldSettings(d)),
     ...referenceProblems(d),
     ...pinNotes(d),
