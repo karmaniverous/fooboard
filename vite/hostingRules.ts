@@ -145,7 +145,7 @@ const RewritesSchema = StatusSchema.pipe(
             condition: CONDITION,
           })
           .refine(({ source, target }) => source !== target, {
-            message: 'redirects to itself, which would loop',
+            error: 'redirects to itself, which would loop',
             path: ['target'],
           })
           .transform(({ source, status, target, condition }) => ({

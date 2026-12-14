@@ -19,7 +19,7 @@ export const RepoSchema = z
   .string()
   .min(1)
   .regex(/^[^/\s]+\/[^/\s]+$/, {
-    message: 'repo must be "owner/name"',
+    error: 'repo must be "owner/name"',
   });
 
 /** What every row has beside its source's own fields. */
@@ -71,7 +71,7 @@ export const AmplifyRowSchema = z
     ...rowFields,
   })
   .refine((row) => row.repo !== undefined || row.pinnedApps.length > 0, {
-    message: 'an Amplify row needs a repo or a pinned app',
+    error: 'an Amplify row needs a repo or a pinned app',
     path: ['pinnedApps'],
   });
 export type AmplifyRow = z.infer<typeof AmplifyRowSchema>;

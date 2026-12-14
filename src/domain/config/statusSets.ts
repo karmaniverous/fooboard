@@ -54,7 +54,7 @@ const StatusIdSchema = z
   .string()
   .min(1)
   .refine((id) => id !== UNKNOWN_STATUS_ID, {
-    message: `"${UNKNOWN_STATUS_ID}" is reserved for the built-in status`,
+    error: `"${UNKNOWN_STATUS_ID}" is reserved for the built-in status`,
   });
 
 /** A summary status: a board chip and filter. A cell counting toward one
