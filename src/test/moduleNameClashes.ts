@@ -58,8 +58,14 @@ const specifierKey = (file: string): string | undefined => {
     : file.slice(0, -extension.length).toLowerCase();
 };
 
-/** Each group of `files` (forward-slash paths) one import could reach on
- * a case-insensitive file system, each group sorted, in path order. */
+/** Orders paths by UTF-16 code unit (uppercase before lowercase), as
+ * `Array.prototype.sort` does by default, so the order is the same on
+ * every machine whatever its locale. */
+const byCodeUnit = (a: string, b: string): number =>
+  a < b ? -1 : a > b ? 1 : 0;
+
+/** Each group of `files` (forward-slash paths) whose modules stand in for
+ * one another, each group in path order, the groups by their first path. */
 export function moduleNameClashes(files: readonly string[]): string[][] {
   const keyed = files.flatMap((file) => {
     const key = specifierKey(file);
@@ -68,8 +74,8 @@ export function moduleNameClashes(files: readonly string[]): string[][] {
   return Object.values(group(keyed, ({ key }) => key))
     .flatMap((members) =>
       members && members.length > 1
-        ? [members.map(({ file }) => file).sort()]
+        ? [members.map(({ file }) => file).sort(byCodeUnit)]
         : [],
     )
-    .sort((a, b) => (a[0] ?? '').localeCompare(b[0] ?? ''));
+    .sort((a, b) => byCodeUnit(a[0] ?? '', b[0] ?? ''));
 }

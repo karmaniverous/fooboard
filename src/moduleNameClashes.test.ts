@@ -69,6 +69,24 @@ describe('the module name clash scan', () => {
     ]);
   });
 
+  it.each(['.mts', '.cts', '.js', '.jsx', '.mjs', '.d.mts', '.d.cts'])(
+    'finds a %s module standing in for a .ts one',
+    (extension) => {
+      expect(moduleNameClashes(['a/cell.ts', `a/Cell${extension}`])).toEqual([
+        [`a/Cell${extension}`, 'a/cell.ts'],
+      ]);
+    },
+  );
+
+  it('lists each group in path order, and the groups by their first path', () => {
+    expect(
+      moduleNameClashes(['b/view.ts', 'b/View.tsx', 'a/cell.tsx', 'a/Cell.ts']),
+    ).toEqual([
+      ['a/Cell.ts', 'a/cell.tsx'],
+      ['b/View.tsx', 'b/view.ts'],
+    ]);
+  });
+
   it('leaves apart other directories, shared prefixes and non-modules', () => {
     expect(
       moduleNameClashes([
