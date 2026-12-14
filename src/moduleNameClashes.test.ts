@@ -120,6 +120,21 @@ describe('the module name clash scan', () => {
     ]);
   });
 
+  it('finds directories differing only in case when one holds an index module', () => {
+    expect(moduleNameClashes(['a/Board/index.ts', 'a/board/view.ts'])).toEqual([
+      ['a/Board/', 'a/board/'],
+    ]);
+  });
+
+  it('takes index.d.ts as an index module, and index.test.ts as none', () => {
+    expect(moduleNameClashes(['a/cell.ts', 'a/cell/index.d.ts'])).toEqual([
+      ['a/cell.ts', 'a/cell/'],
+    ]);
+    expect(moduleNameClashes(['a/view.ts', 'a/view/index.test.ts'])).toEqual(
+      [],
+    );
+  });
+
   it('leaves apart a module beside a directory with no index module', () => {
     expect(moduleNameClashes(['a/rules.tsx', 'a/rules/view.ts'])).toEqual([]);
   });
