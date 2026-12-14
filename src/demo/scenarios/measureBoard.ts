@@ -98,7 +98,7 @@ const preview = (id: string, name: string) => ({
 
 /** The GitHub rows' set: the deploy-and-test preset with status-set
  * badges that read steps, as a board's would. */
-export const MEASURE_SET_ID = 'measure-deploy-test';
+const MEASURE_SET_ID = 'measure-deploy-test';
 const measureSet = {
   ...presetById(PRESET_IDS.githubDeployTest),
   id: MEASURE_SET_ID,
