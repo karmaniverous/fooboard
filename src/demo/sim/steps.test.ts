@@ -123,6 +123,18 @@ describe('stepBodies', () => {
       started_at: '133',
       completed_at: '133',
     });
+    // A failing job with a skipped marker still fails at its work step.
+    expect(
+      stepBodies({ ...marked(false), conclusion: 'failure' }, 500, time).map(
+        (s) => s.conclusion,
+      ),
+    ).toEqual(['success', 'skipped', 'failure', 'success']);
+    // Custom names without the marker: nothing is skipped.
+    expect(
+      stepBodies(marked(false), 500, time, ['a', 'b', 'c']).map(
+        (s) => s.conclusion,
+      ),
+    ).toEqual(['success', 'success', 'success']);
     // A failing job still fails at its work step, after the marker.
     expect(
       stepBodies({ ...marked(true), conclusion: 'failure' }, 500, time).map(

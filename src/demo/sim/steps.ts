@@ -1,6 +1,7 @@
 /**
  * Simulated job steps (0.4.0, Decision 114): a started job's steps share
- * its time in equal parts, in order. A successful job's steps all
+ * its time in equal parts, in order, except a marker step that doesn't
+ * run, which takes none. A successful job's steps all
  * succeed; a failing or cancelled job's work step (the last before its
  * final step) fails or is cancelled, and the final step (GitHub's
  * *Complete job*) still succeeds. A job with a marker step (0.4.0) lists
@@ -42,7 +43,12 @@ function spans(
   job: SimJob & { startAt: number },
   names: readonly string[],
 ): Span[] {
-  const skipped = job.marker && !job.marker.ran ? MARKER_AT : -1;
+  // By position (a marker named like another step can't skip it), and
+  // only where the names list it there.
+  const skipped =
+    job.marker && !job.marker.ran && names[MARKER_AT] === job.marker.step
+      ? MARKER_AT
+      : -1;
   const shares = names.length - (skipped < 0 ? 0 : 1);
   const slice = (job.endAt - job.startAt) / shares;
   const at = (k: number) => Math.round(job.startAt + slice * k);
