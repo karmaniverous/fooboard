@@ -1,13 +1,15 @@
 /**
- * Tests that no two of the repo's modules stand in for one another: no
- * two in one directory share a name, less their extensions and ignoring
- * case, and no module shares one with a directory beside it. On Windows
- * (and macOS by default) `badgeStrip.ts` once took the place of
- * `BadgeStrip.tsx`. The scan finds such pairs (by case, by extension, a
- * declaration file, a directory), leaves apart names that only share a
- * prefix or sit in other directories, and finds none among the files git
- * would commit (tracked, or untracked and not ignored), so a local
- * ignored file can't fail it.
+ * Tests that no two of the repo's modules share a name, less their
+ * extensions and ignoring case; that none shares one with a directory
+ * beside it holding an index module; and that no two directories beside
+ * each other differ only in case. On Windows (and macOS by default)
+ * `badgeStrip.ts` once took the place of `BadgeStrip.tsx`. The scan finds
+ * such pairs (by case, by extension, a declaration file, an index
+ * directory, a case-only directory pair), leaves apart names that only
+ * share a prefix, sit in other directories or name a directory with no
+ * index module, and finds none among the files git would commit (tracked,
+ * or untracked and not ignored) that are on disk, so neither a local
+ * ignored file nor a deletion not yet staged can fail it.
  *
  * @module
  */
