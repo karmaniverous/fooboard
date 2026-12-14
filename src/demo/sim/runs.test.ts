@@ -3,7 +3,8 @@
  * workflow's globs match starts a run (attempt 1); its jobs follow one
  * another after the queue wait and gaps; a failing job skips the rest, a
  * cancel cancels them; a pinned run starts on the branch's head as a
- * dispatch, with its own waits, durations, outcome and slow jobs; ids
+ * dispatch, with its own waits, durations, outcome and slow jobs; a
+ * job's marker step runs by its chance, or as a pinned run says; ids
  * are stable per repo whatever else is simulated.
  */
 import { describe, expect, it } from 'vitest';
@@ -223,6 +224,58 @@ describe('workflow runs', () => {
       'success',
       'success',
     ]);
+  });
+
+  it("runs a job's marker step by its chance, or as a pinned run says", () => {
+    const withMarker = (chance: number, pinned?: boolean) =>
+      tinyScenario({
+        github: {
+          ...tinyScenario().github,
+          repos: tinyScenario().github.repos.map((r) =>
+            r.fullName === TINY_REPO
+              ? {
+                  ...r,
+                  workflows: [
+                    {
+                      ...tinyWorkflow,
+                      jobs: [
+                        {
+                          ...tinyWorkflow.jobs[0],
+                          marker: { step: 'Cache restore warning', chance },
+                        },
+                        tinyWorkflow.jobs[1],
+                      ],
+                    },
+                  ],
+                }
+              : r,
+          ),
+        },
+        pinned: [
+          commitAt('dev', -30 * MINUTE),
+          {
+            kind: 'run',
+            repo: TINY_REPO,
+            branch: 'dev',
+            workflow: 'Deploy',
+            at: -20 * MINUTE,
+            ...(pinned === undefined ? {} : { marker: pinned }),
+          },
+        ],
+      });
+    const ran = (s: DemoScenario) =>
+      runsOf(s).runs.map((r) => r.jobs.map((j) => j.marker?.ran));
+    expect(ran(withMarker(1))).toEqual([
+      [true, undefined],
+      [true, undefined],
+    ]);
+    expect(ran(withMarker(0))).toEqual([
+      [false, undefined],
+      [false, undefined],
+    ]);
+    // A pinned run's own choice wins over the chance.
+    expect(ran(withMarker(0, true))[1]).toEqual([true, undefined]);
+    expect(ran(withMarker(1, false))[1]).toEqual([false, undefined]);
   });
 
   it("keeps a repo's run ids whatever other repos are simulated", () => {

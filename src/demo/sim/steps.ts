@@ -3,8 +3,12 @@
  * its time in equal parts, in order. A successful job's steps all
  * succeed; a failing or cancelled job's work step (the last before its
  * final step) fails or is cancelled, and the final step (GitHub's
- * *Complete job*) still succeeds. A queued job, or one that never started, has no steps; a
- * running job lists its later steps queued. Pure in the job and time.
+ * *Complete job*) still succeeds. A job with a marker step (0.4.0) lists
+ * it after set-up: succeeded on a run where it ran, skipped on the rest,
+ * as a CI's step does that runs only when an earlier soft failure
+ * happened (`if: steps.<id>.outcome == 'failure'`). A queued job, or one
+ * that never started, has no steps; a running job lists its later steps
+ * queued. Pure in the job and time.
  *
  * @module
  */
@@ -15,14 +19,15 @@ interface Span {
   name: string;
   startAt: number;
   endAt: number;
-  conclusion: 'success' | 'failure' | 'cancelled';
+  conclusion: 'success' | 'failure' | 'cancelled' | 'skipped';
 }
 
 /** The steps a simulated job runs: GitHub's set-up and completion steps
- * around one work step. */
-export const stepNames = (job: string): string[] => [
+ * around one work step, with its marker step, if any, after set-up. */
+export const stepNames = (job: Pick<SimJob, 'name' | 'marker'>): string[] => [
   'Set up job',
-  `Run ${job}`,
+  ...(job.marker ? [job.marker.step] : []),
+  `Run ${job.name}`,
   'Complete job',
 ];
 
@@ -41,7 +46,12 @@ function spans(
     name,
     startAt: Math.round(job.startAt + slice * i),
     endAt: Math.round(job.startAt + slice * (i + 1)),
-    conclusion: i === work ? ending : 'success',
+    conclusion:
+      i === work
+        ? ending
+        : name === job.marker?.step && !job.marker.ran
+          ? 'skipped'
+          : 'success',
   }));
 }
 
@@ -51,7 +61,7 @@ export function stepBodies(
   job: SimJob,
   t: number,
   time: (ms: number) => string,
-  names: readonly string[] = stepNames(job.name),
+  names: readonly string[] = stepNames(job),
 ): Record<string, unknown>[] {
   const { startAt } = job;
   if (startAt === null || t < startAt) return [];
