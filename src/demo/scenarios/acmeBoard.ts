@@ -96,6 +96,9 @@ export const CACHE_MARKER_STEP = 'Cache restore warning';
  * often enough that the badge comes and goes on the board. */
 export const CACHE_MISS_CHANCE = 0.3;
 
+/** The id of *notifications*' *cache miss* badge. */
+export const CACHE_MISS_BADGE_ID = 'cache-miss';
+
 /** *notifications*' status set: the single-job preset with a status-set
  * badge, *cache miss*, on a run whose marker step succeeded. */
 export const NOTIFICATIONS_SET_ID = 'notifications';
@@ -106,7 +109,7 @@ const notificationsSet = {
   name: 'Notifications',
   badges: [
     {
-      id: 'cache-miss',
+      id: CACHE_MISS_BADGE_ID,
       name: 'cache miss',
       color: '#6d28d9',
       icon: 'clock' as const,

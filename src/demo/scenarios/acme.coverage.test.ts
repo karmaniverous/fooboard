@@ -25,6 +25,7 @@ import {
   ACME_FRONTEND,
   ACME_GITHUB,
   ACME_INFRA,
+  CACHE_MISS_BADGE_ID,
   NOTIFICATIONS_SET_ID,
 } from './acmeBoard';
 
@@ -54,7 +55,7 @@ interface Seen {
   statuses: Set<string>;
   empty: Set<string>;
   badges: Set<string>;
-  /** Cells showing a status-set badge beside a built-in badge. */
+  /** Cells showing the cache-miss badge beside a built-in badge. */
   both: Set<string>;
   unmapped: Set<string>;
   refreshing: Set<string>;
@@ -82,7 +83,11 @@ function record(seen: Seen, model: BoardModel): void {
         );
       } else seen.empty.add(d.state);
       if (cell.badge) seen.badges.add(cell.badge.kind);
-      if (cell.badge && d.kind === 'ok' && d.badges.length > 0)
+      if (
+        cell.badge &&
+        d.kind === 'ok' &&
+        d.badges.some((b) => b.id === CACHE_MISS_BADGE_ID)
+      )
         seen.both.add(key);
       if (cell.refreshing) seen.refreshing.add(key);
       seen.badgeTrail.set(key, [
