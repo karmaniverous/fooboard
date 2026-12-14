@@ -99,6 +99,17 @@ const indexDirectoriesOf = (files: readonly string[]): string[] =>
     }),
   );
 
+/** What a path competes as: a `module` (a module file, or a directory
+ * holding an index module, either of which an import can reach in place of
+ * the other) or a `directory` (any directory, which a case-insensitive
+ * checkout merges with one differing only in case). Paths compete only
+ * within their kind. */
+type KeyKind = 'module' | 'directory';
+
+/** `name`'s key (a module's already less its extension) as `kind`. */
+const keyAs = (kind: KeyKind, name: string): string =>
+  `${kind}:${name.toLowerCase()}`;
+
 /** Each group of `files` (forward-slash paths) whose modules stand in for
  * one another, each group in path order, the groups by their first path.
  * Directories, listed with a trailing slash, count two ways: one holding
@@ -107,14 +118,14 @@ const indexDirectoriesOf = (files: readonly string[]): string[] =>
  * place on a case-insensitive file system), and any two differing only in
  * case become one directory there. */
 export function moduleNameClashes(files: readonly string[]): string[][] {
-  const asDirectory = (dir: string, kind: string) => ({
+  const asDirectory = (dir: string, kind: KeyKind) => ({
     file: `${dir}/`,
-    key: `${kind}:${dir.toLowerCase()}`,
+    key: keyAs(kind, dir),
   });
   const keyed = [
     ...files.flatMap((file) => {
       const key = specifierKey(file);
-      return key === undefined ? [] : [{ file, key: `module:${key}` }];
+      return key === undefined ? [] : [{ file, key: keyAs('module', key) }];
     }),
     ...indexDirectoriesOf(files).map((dir) => asDirectory(dir, 'module')),
     ...directoriesOf(files).map((dir) => asDirectory(dir, 'directory')),
