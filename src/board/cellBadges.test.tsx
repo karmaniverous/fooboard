@@ -58,6 +58,11 @@ const cell = (
 const renderCell = (c: BoardCell, rung: Rung) =>
   render(<Cell cell={c} rung={rung} lineOf={{}} now={0} />);
 
+/** A cell's drawn lines (`Lines`), in order. */
+const lines = (container: HTMLElement) => [
+  ...container.querySelectorAll(':scope span.flex-col > span'),
+];
+
 /** The chips drawn, by their text ('' for an icon alone). */
 const chips = (container: HTMLElement) =>
   [...container.querySelectorAll('.rounded-full')].map((el) => el.textContent);
@@ -126,10 +131,28 @@ describe('status-set badges on a cell', () => {
         now={0}
       />,
     );
+    // The line map puts the commit item on line 1: the chip is drawn there.
     const chip = container.querySelector('.rounded-full');
-    const lead = screen.getByText('Tests failed').parentElement;
     expect(chip).not.toBeNull();
-    expect(lead?.contains(chip)).toBe(false);
+    expect(lines(container)[1]?.contains(chip)).toBe(true);
+  });
+
+  it('draws no commit item on a cell with no commit and no badges', () => {
+    const plain = cell([]);
+    if (plain.derivation.kind !== 'ok') throw new Error('not ok');
+    const { container } = render(
+      <Cell
+        cell={{
+          ...plain,
+          derivation: { ...plain.derivation, commit: undefined },
+        }}
+        rung={3}
+        lineOf={{ commit: 1 }}
+        now={0}
+      />,
+    );
+    // Only the lead's line: an empty commit item would draw a blank one.
+    expect(lines(container)).toHaveLength(1);
   });
 
   it('are named in the detail', () => {
