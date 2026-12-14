@@ -82,6 +82,22 @@ describe('samplePaths over steps', () => {
 });
 
 describe('ruleSamples', () => {
+  it('gives the full records (every item) for badge rules', () => {
+    const cells = {
+      a: {
+        rowId: 'web',
+        derivation: {
+          kind: 'ok',
+          document: { n: 'counted' },
+          full: { n: 'full' },
+        },
+      },
+    };
+    const rows = [{ id: 'web', type: 'github' as const }];
+    expect(ruleSamples(rows, cells).github).toEqual([{ n: 'counted' }]);
+    expect(ruleSamples(rows, cells, true).github).toEqual([{ n: 'full' }]);
+  });
+
   it('keeps at most SAMPLE_LIMIT records per source', () => {
     const cells = Object.fromEntries(
       Array.from({ length: SAMPLE_LIMIT + 1 }, (_, i) => [

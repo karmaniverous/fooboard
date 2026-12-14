@@ -25,6 +25,10 @@ export type RuleSamples = Partial<Record<Provider, readonly RecordDoc[]>>;
 
 export const RuleSamplesContext = createContext<RuleSamples>({});
 
+/** The board's full records (every item, not only the counted ones), for
+ * status-set badge rules (0.4.0, Decision 128.3). */
+export const FullRuleSamplesContext = createContext<RuleSamples>({});
+
 /** The sources whose source rule reads items (spec.md A§4.3.7: item
  * rules and *Only items where* are offered only for those). */
 export const SourcesWithItemsContext = createContext<readonly Provider[]>([
@@ -51,11 +55,15 @@ export const branchesOf = (
     .filter((s) => s.rowIds.some((id) => rowIds.includes(id)))
     .flatMap((s) => s.branches);
 
-/** The board's records for `provider` (none outside a board). */
+/** The board's records for `provider` (none outside a board): as the
+ * status rules saw them, or `full` (as badge rules see them). */
 export const useRuleSamples = (
   provider: Provider | undefined,
+  full = false,
 ): readonly RecordDoc[] => {
-  const samples = useContext(RuleSamplesContext);
+  const counted = useContext(RuleSamplesContext);
+  const all = useContext(FullRuleSamplesContext);
+  const samples = full ? all : counted;
   return provider ? (samples[provider] ?? []) : [];
 };
 
@@ -130,7 +138,8 @@ export function rawSamples(
 export const SAMPLE_LIMIT = 50;
 
 /** The board's cell records per source, up to `SAMPLE_LIMIT` each,
- * Unknown cells' records first (the field picker shows the first). */
+ * Unknown cells' records first (the field picker shows the first): with
+ * only their counted items, or `full` (every item). */
 export function ruleSamples(
   rows: readonly { id: string; type: Provider }[],
   cells: Readonly<
@@ -142,12 +151,14 @@ export function ruleSamples(
           derivation: {
             kind: string;
             document?: RecordDoc;
+            full?: RecordDoc;
             status?: { id: string };
           };
         }
       >
     >
   >,
+  full = false,
 ): RuleSamples {
   const typeOf = new Map(rows.map((r) => [r.id, r.type]));
   const out: Record<Provider, RecordDoc[]> = { github: [], amplify: [] };
@@ -160,7 +171,7 @@ export function ruleSamples(
   ];
   for (const cell of unknownFirst) {
     const type = cell ? typeOf.get(cell.rowId) : undefined;
-    const doc = cell?.derivation.document;
+    const doc = full ? cell?.derivation.full : cell?.derivation.document;
     if (type && doc && out[type].length < SAMPLE_LIMIT) out[type].push(doc);
   }
   return out;

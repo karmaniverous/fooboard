@@ -2,7 +2,8 @@
  * One of the dashboard's own status sets (spec.md A§4.3.6): its name, its
  * item rule (when its source rule reads items), its summary statuses and
  * its cell statuses in order (the first whose rule matches wins; each
- * collapses to its header: `CellStatusList`). Changes go to the dashboard, which
+ * collapses to its header: `CellStatusList`), then its badges
+ * (`BadgeList`, 0.4.0). Changes go to the dashboard, which
  * the editor validates before saving.
  *
  * @module
@@ -26,6 +27,7 @@ import { CommitInput } from '../fields';
 import { RuleEditor } from '../rules/RuleEditor';
 import { SourcesWithItemsContext } from '../rules/samples';
 import type { OpenRequest } from '../useAccordion';
+import { BadgeList } from './BadgeList';
 import { CellStatusList } from './CellStatusList';
 
 const iconOptions = STATUS_ICONS.map((icon) => ({
@@ -149,6 +151,7 @@ export function CustomSetEditor({
           iconOptions={iconOptions}
           openStatus={openStatus}
         />
+        <BadgeList set={set} onChange={onChange} />
       </div>
     </CollapsibleItem>
   );

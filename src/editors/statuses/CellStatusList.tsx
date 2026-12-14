@@ -12,12 +12,13 @@ import { Choice, type ChoiceOption } from '@/components/Choice';
 import { CollapsibleItem } from '@/components/CollapsibleItem';
 import { Button } from '@/components/ui/button';
 import type { StatusIcon, StatusSet } from '@/domain/config/statusSets';
-import { move, patchAt } from '@/lib/lists';
+import { patchAt } from '@/lib/lists';
 
 import { CommitInput } from '../fields';
 import { RuleEditor } from '../rules/RuleEditor';
 import { type OpenRequest, useAccordion } from '../useAccordion';
 import { addCellStatus } from './customSet';
+import { OrderActions } from './OrderActions';
 
 export function CellStatusList({
   set,
@@ -77,44 +78,15 @@ export function CellStatusList({
               />
             }
             actions={
-              <>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={`Move ${c.name} up`}
-                  disabled={i === 0}
-                  onClick={() => {
-                    onChange({ ...set, cell: move(set.cell, i, -1) });
-                  }}
-                >
-                  ↑
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={`Move ${c.name} down`}
-                  disabled={i === set.cell.length - 1}
-                  onClick={() => {
-                    onChange({ ...set, cell: move(set.cell, i, 1) });
-                  }}
-                >
-                  ↓
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={`Delete ${c.name}`}
-                  disabled={set.cell.length === 1}
-                  onClick={() => {
-                    onChange({
-                      ...set,
-                      cell: set.cell.filter((_, j) => j !== i),
-                    });
-                  }}
-                >
-                  ×
-                </Button>
-              </>
+              <OrderActions
+                list={set.cell}
+                index={i}
+                name={c.name}
+                keepOne
+                onChange={(cell) => {
+                  onChange({ ...set, cell });
+                }}
+              />
             }
           >
             <div className="flex flex-col gap-1">
