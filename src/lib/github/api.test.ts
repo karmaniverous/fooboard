@@ -36,6 +36,16 @@ const job = {
   status: 'completed',
   conclusion: 'success',
   html_url: null,
+  steps: [
+    {
+      name: 'Set up job',
+      status: 'completed',
+      conclusion: 'success',
+      number: 1,
+      started_at: '2026-10-16T00:00:01Z',
+      completed_at: '2026-10-16T00:00:02Z',
+    },
+  ],
 };
 const branch = { name: 'release/1', commit: { sha: 'b1' } };
 const repo = {

@@ -1,8 +1,9 @@
 /**
  * A cell's derivation (spec.md A§4.3.7): the record placement put there,
  * its status, and what the board shows of it (the reserved keys `branch`,
- * `commit`, `message`, `time`, `link`, when present), or why the cell is
- * empty: needs a credential, an error, no records, or (an Amplify cell)
+ * `commit`, `message`, `time`, `link`, when present) with the status-set
+ * badges its full record matches (0.4.0, Decision 118), or why the cell
+ * is empty: needs a credential, an error, no records, or (an Amplify cell)
  * no app to read (spec.md §3.12). Pure.
  *
  * @module
@@ -12,6 +13,7 @@ import type { StatusSet } from '@/domain/config/statusSets';
 import type { PlacedRecord } from '@/domain/model/cell';
 import { textOf } from '@/domain/model/json';
 import type { RecordDoc } from '@/domain/model/translate';
+import { type CellBadge, matchedBadges } from '@/domain/statuses/badges';
 import { type ResolvedStatus, resolveStatus } from '@/domain/statuses/resolved';
 
 export type CredentialStatus = 'ok' | 'missing' | 'expired';
@@ -49,6 +51,12 @@ export interface CellResult {
   linkUrl?: string;
   /** The record its status rules saw (counted items only). */
   document: RecordDoc;
+  /** The record with every item: what its badge rules saw (0.4.0,
+   * Decision 126.1). */
+  full: RecordDoc;
+  /** Its status set's badges whose rules match `full`, in the set's
+   * order; none on a provisional cell, whose jobs haven't landed. */
+  badges: CellBadge[];
 }
 
 export type CellDerivation = CellResult | EmptyCellResult;
@@ -80,5 +88,7 @@ export function deriveCell(input: {
     time: textOf(placed.time),
     linkUrl: textOf(placed.link),
     document: record,
+    full: placed.full,
+    badges: matchedBadges(input.set, placed.full),
   };
 }

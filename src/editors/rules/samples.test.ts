@@ -1,6 +1,7 @@
 /**
  * Tests for rule samples: the field picker's paths (record keys, item
- * keys, `_raw` leaves; item scope) and the board's records per source.
+ * keys, a nested key's own keys, `_raw` leaves; item scope) and the
+ * board's records per source.
  *
  * @module
  */
@@ -46,7 +47,57 @@ describe('samplePaths', () => {
   });
 });
 
+describe('samplePaths over steps', () => {
+  const withSteps = {
+    items: [
+      {
+        name: 'ci / Deploy',
+        steps: [
+          { name: 'Test', state: 'failed' },
+          { name: 'Deploy', link: 'x' },
+        ],
+      },
+    ],
+  };
+
+  it('offers each step key under the job and the step list itself', () => {
+    expect(samplePaths([withSteps])).toEqual([
+      '$.items[*].name',
+      '$.items[*].steps',
+      '$.items[*].steps[*].link',
+      '$.items[*].steps[*].name',
+      '$.items[*].steps[*].state',
+    ]);
+  });
+
+  it('offers step keys at item scope from the job', () => {
+    expect(samplePaths([withSteps], 'item')).toEqual([
+      '$.name',
+      '$.steps',
+      '$.steps[*].link',
+      '$.steps[*].name',
+      '$.steps[*].state',
+    ]);
+  });
+});
+
 describe('ruleSamples', () => {
+  it('gives the full records (every item) for badge rules', () => {
+    const cells = {
+      a: {
+        rowId: 'web',
+        derivation: {
+          kind: 'ok',
+          document: { n: 'counted' },
+          full: { n: 'full' },
+        },
+      },
+    };
+    const rows = [{ id: 'web', type: 'github' as const }];
+    expect(ruleSamples(rows, cells).github).toEqual([{ n: 'counted' }]);
+    expect(ruleSamples(rows, cells, true).github).toEqual([{ n: 'full' }]);
+  });
+
   it('keeps at most SAMPLE_LIMIT records per source', () => {
     const cells = Object.fromEntries(
       Array.from({ length: SAMPLE_LIMIT + 1 }, (_, i) => [

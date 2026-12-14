@@ -83,7 +83,7 @@ export function GroupControl({
         </>
       )}
       {losesSettings && (
-        <span className="text-status-failure">
+        <span className="text-destructive">
           Moving this {axis === 'rows' ? 'row' : 'stage'} out deletes its group
           and the group&apos;s settings and overrides.
         </span>

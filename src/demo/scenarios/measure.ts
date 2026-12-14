@@ -5,8 +5,10 @@
  * before the opening, promoted to every stage that its repo has; then
  * C-23's cells: two behind and one diverged, runs started, queued,
  * partial, failed and cancelled, branches missing and a branch no
- * workflow runs on, a rejected token and a faulted repo, three runs
- * unmapped on purpose, and a newer run on *web-app*'s prod 2.5 minutes
+ * workflow runs on, a rejected token and a faulted repo, runs unmapped
+ * on purpose (three, and with them the opening dev commit's Lint run on
+ * *web-app*, created the same second as its Deploy run and listed first,
+ * as GitHub lists the newer), and a newer run on *web-app*'s prod 2.5 minutes
  * in whose jobs answer slowly. Development builds select it with
  * `?scenario=measure`; production bundles leave it out.
  *

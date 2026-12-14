@@ -1,14 +1,18 @@
 /**
  * Editing a dashboard's own status sets (spec.md A§4.3.6): customise a
  * preset into a copy the dashboard owns, and change, reorder or remove its
- * statuses. Every change goes through `DashboardSchema` in the editor, so
+ * statuses and badges. Every change goes through `DashboardSchema` in the editor, so
  * these helpers only shape the data. Pure.
  *
  * @module
  */
 import { STATUS_COLORS } from '@/domain/config/colors';
 import type { Dashboard } from '@/domain/config/dashboard';
-import type { CellStatus, StatusSet } from '@/domain/config/statusSets';
+import type {
+  CellStatus,
+  StatusSet,
+  StatusSetBadge,
+} from '@/domain/config/statusSets';
 import { never } from '@/domain/model/ruleBuilders';
 import { heldSettings } from '@/domain/settings/places';
 import { findStatusSet } from '@/domain/statuses/resolve';
@@ -96,4 +100,21 @@ export function addCellStatus(set: StatusSet, name = 'New status'): StatusSet {
     rule: never,
   };
   return { ...set, cell: [status, ...set.cell] };
+}
+
+/** A new status-set badge at the end of the set's badges, with the
+ * `flag` icon and the editor's new-status colour (0.4.0), and a rule that
+ * matches nothing until it is written. */
+export function addBadge(set: StatusSet, name = 'New badge'): StatusSet {
+  const badge: StatusSetBadge = {
+    id: freshId(
+      'badge',
+      set.badges.map((b) => b.id),
+    ),
+    name,
+    color: STATUS_COLORS.added,
+    icon: 'flag',
+    rule: never,
+  };
+  return { ...set, badges: [...set.badges, badge] };
 }

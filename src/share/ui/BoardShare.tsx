@@ -97,7 +97,7 @@ export function BoardShare({
         />
         {include && (
           <>
-            <p className="text-xs text-status-failure">
+            <p className="text-xs text-destructive">
               Anyone holding this link or file can use the credentials it
               includes.
               {held < referenced &&

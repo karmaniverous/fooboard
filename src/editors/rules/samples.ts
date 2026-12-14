@@ -12,12 +12,22 @@ import { createContext, useContext } from 'react';
 import type { Provider } from '@/domain/config/providers';
 import { UNKNOWN_STATUS_ID } from '@/domain/config/statusSets';
 import { isJsonObject as isObject } from '@/domain/model/json';
+import { ITEMS_PATH, WILDCARD_STEP } from '@/domain/model/keys';
 import type { RecordDoc } from '@/domain/model/translate';
-import { compilePath, pathStep, valuesAt } from '@/domain/rules/path';
+import {
+  compilePath,
+  pathStep,
+  ROOT_PATH,
+  valuesAt,
+} from '@/domain/rules/path';
 
 export type RuleSamples = Partial<Record<Provider, readonly RecordDoc[]>>;
 
 export const RuleSamplesContext = createContext<RuleSamples>({});
+
+/** The board's full records (every item, not only the counted ones), for
+ * status-set badge rules (0.4.0, Decision 128.3). */
+export const FullRuleSamplesContext = createContext<RuleSamples>({});
 
 /** The sources whose source rule reads items (spec.md A§4.3.7: item
  * rules and *Only items where* are offered only for those). */
@@ -25,20 +35,59 @@ export const SourcesWithItemsContext = createContext<readonly Provider[]>([
   'github',
 ]);
 
-/** Entries of the Amplify branch lists read, for the branch rule. */
-export const BranchSamplesContext = createContext<readonly JSONValue[]>([]);
+/** One Amplify app's branch list entries, and the rows reading the
+ * app. */
+export interface BranchSample {
+  rowIds: readonly string[];
+  branches: readonly JSONValue[];
+}
 
-/** The board's records for `provider` (none outside a board). */
+/** The Amplify branch lists read, for the branch rule. */
+export const BranchSamplesContext = createContext<readonly BranchSample[]>([]);
+
+/** The branch list entries of the apps any of `rowIds` reads (the branch
+ * rule's sample at a place: its rows' apps; 0.4.0, Decision 130.3). */
+export const branchesOf = (
+  samples: readonly BranchSample[],
+  rowIds: readonly string[],
+): JSONValue[] =>
+  samples
+    .filter((s) => s.rowIds.some((id) => rowIds.includes(id)))
+    .flatMap((s) => s.branches);
+
+/** The board's records for `provider` (none outside a board): as the
+ * status rules saw them, or `full` (as badge rules see them). */
 export const useRuleSamples = (
   provider: Provider | undefined,
+  full = false,
 ): readonly RecordDoc[] => {
-  const samples = useContext(RuleSamplesContext);
+  const counted = useContext(RuleSamplesContext);
+  const all = useContext(FullRuleSamplesContext);
+  const samples = full ? all : counted;
   return provider ? (samples[provider] ?? []) : [];
 };
 
+/** The paths into one item, relative to `prefix` (`$` for an item rule,
+ * `$.items[*]` for a record): each item key, and each key of a nested
+ * item key's elements (a step's: `$.items[*].steps[*].state`; 0.4.0,
+ * Decision 128.3). */
+function itemPaths(item: RecordDoc, prefix: string): string[] {
+  return Object.entries(item).flatMap(([k, v]) => {
+    const at = `${prefix}${pathStep(k)}`;
+    const nested = Array.isArray(v)
+      ? v
+          .filter(isObject)
+          .flatMap((el) =>
+            Object.keys(el).map((k2) => `${at}${WILDCARD_STEP}${pathStep(k2)}`),
+          )
+      : [];
+    return [at, ...nested];
+  });
+}
+
 /** Paths a field picker offers for `records`: each record key, each item
- * key under `$.items[*]`, and `_raw` leaves (two levels deep). For
- * `scope` item, the item keys as `$.key`. */
+ * key under `$.items[*]` (with its nested keys), and `_raw` leaves (two
+ * levels deep). For `scope` item, the item keys as `$.key`. */
 export function samplePaths(
   records: readonly RecordDoc[],
   scope: 'record' | 'item' = 'record',
@@ -49,8 +98,11 @@ export function samplePaths(
     const items = Array.isArray(record.items) ? record.items : [];
     for (const item of items)
       if (isObject(item))
-        for (const k of Object.keys(item))
-          paths.add(scope === 'item' ? `$${name(k)}` : `$.items[*]${name(k)}`);
+        for (const p of itemPaths(
+          item,
+          scope === 'item' ? ROOT_PATH : ITEMS_PATH,
+        ))
+          paths.add(p);
     if (scope === 'item') continue;
     for (const [k, v] of Object.entries(record)) {
       if (k === 'items') continue;
@@ -86,7 +138,8 @@ export function rawSamples(
 export const SAMPLE_LIMIT = 50;
 
 /** The board's cell records per source, up to `SAMPLE_LIMIT` each,
- * Unknown cells' records first (the field picker shows the first). */
+ * Unknown cells' records first (the field picker shows the first): with
+ * only their counted items, or `full` (every item). */
 export function ruleSamples(
   rows: readonly { id: string; type: Provider }[],
   cells: Readonly<
@@ -98,12 +151,14 @@ export function ruleSamples(
           derivation: {
             kind: string;
             document?: RecordDoc;
+            full?: RecordDoc;
             status?: { id: string };
           };
         }
       >
     >
   >,
+  full = false,
 ): RuleSamples {
   const typeOf = new Map(rows.map((r) => [r.id, r.type]));
   const out: Record<Provider, RecordDoc[]> = { github: [], amplify: [] };
@@ -116,7 +171,7 @@ export function ruleSamples(
   ];
   for (const cell of unknownFirst) {
     const type = cell ? typeOf.get(cell.rowId) : undefined;
-    const doc = cell?.derivation.document;
+    const doc = full ? cell?.derivation.full : cell?.derivation.document;
     if (type && doc && out[type].length < SAMPLE_LIMIT) out[type].push(doc);
   }
   return out;

@@ -2,7 +2,8 @@
  * Tests for which fields a place offers and whether anything under it
  * reads them (Decision 53): a row or cell offers only what can apply to
  * its row; elsewhere every field is offered, and one no row under the
- * place reads is marked. Also the credentials a row's cells read, and the
+ * place reads is marked; the reader settings only at the dashboard, row
+ * groups and rows, each by its source (Decision 119). Also the credentials a row's cells read, and the
  * pins a cell's key is served by.
  *
  * @module
@@ -60,9 +61,15 @@ const ALL = [
   'awsKey',
   'statusSets.github',
   'itemRules.github',
+  'runsPerRepo',
+  'skipPullRequests',
   'statusSets.amplify',
   'itemRules.amplify',
+  'jobsPerBranch',
+  'branchRule',
 ];
+const GITHUB_READER = ['runsPerRepo', 'skipPullRequests'];
+const AMPLIFY_READER = ['jobsPerBranch', 'branchRule'];
 
 describe('settableEntries', () => {
   it('offers every field in order away from rows, item rules only where read', () => {
@@ -70,13 +77,25 @@ describe('settableEntries', () => {
       fields(settableEntries(d, { level: 'dashboard' }, ['github', 'amplify'])),
     ).toEqual(ALL);
     expect(
-      fields(settableEntries(d, { level: 'column', stageId: 'dev' }, [])),
-    ).toEqual([
+      fields(
+        settableEntries(d, { level: 'rowGroup', groupId: 'gh' }, [
+          'github',
+          'amplify',
+        ]),
+      ),
+    ).toEqual(ALL);
+    const withoutReaders = [
       'githubToken',
       'awsKey',
       'statusSets.github',
       'statusSets.amplify',
-    ]);
+    ];
+    expect(
+      fields(settableEntries(d, { level: 'column', stageId: 'dev' }, [])),
+    ).toEqual(withoutReaders);
+    expect(
+      fields(settableEntries(d, { level: 'columnGroup', groupId: 'x' }, [])),
+    ).toEqual(withoutReaders);
   });
 
   it.each([
@@ -84,24 +103,29 @@ describe('settableEntries', () => {
       'a GitHub row',
       'api',
       ['githubToken', 'statusSets.github', 'itemRules.github'],
+      GITHUB_READER,
     ],
     [
       'an Amplify row with a repo',
       'site',
       ['githubToken', 'awsKey', 'statusSets.amplify', 'itemRules.amplify'],
+      AMPLIFY_READER,
     ],
     [
       'an Amplify row without one',
       'bare',
       ['awsKey', 'statusSets.amplify', 'itemRules.amplify'],
+      AMPLIFY_READER,
     ],
   ])(
-    'offers %s only what applies to it, at the row and its cells',
-    (_label, rowId, expected) => {
+    'offers %s only what applies to it, at the row and its cells, its reader settings at the row only',
+    (_label, rowId, expected, reader) => {
       const withItems = ['github', 'amplify'] as const;
-      expect(
-        fields(settableEntries(d, { level: 'row', rowId }, withItems)),
-      ).toEqual(expected);
+      const atRow = fields(
+        settableEntries(d, { level: 'row', rowId }, withItems),
+      );
+      expect(atRow.filter((f) => !reader.includes(f))).toEqual(expected);
+      expect(atRow.filter((f) => reader.includes(f))).toEqual(reader);
       expect(
         fields(
           settableEntries(
@@ -113,6 +137,15 @@ describe('settableEntries', () => {
       ).toEqual(expected);
     },
   );
+
+  it('marks a reader field no row under the place reads', () => {
+    const at = { level: 'rowGroup', groupId: 'gh' } as const;
+    expect(readsAt(d, at, { field: 'runsPerRepo' })).toBe(true);
+    expect(readsAt(d, at, { field: 'jobsPerBranch' })).toBe(false);
+    const [api] = d.rows;
+    expect(rowReads(api, { field: 'skipPullRequests' })).toBe(true);
+    expect(rowReads(api, { field: 'branchRule' })).toBe(false);
+  });
 
   it('offers nothing at a row that does not exist', () => {
     expect(settableEntries(d, { level: 'row', rowId: 'x' }, [])).toEqual([]);

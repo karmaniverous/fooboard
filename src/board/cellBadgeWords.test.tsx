@@ -100,7 +100,7 @@ describe('badge counts in words', () => {
   ])('says %o as "%s" in names and the tooltip', (badge, words) => {
     renderPlainBoard(withBadge(badge));
     const { badge: link, cover } = badgeCell(new RegExp(`^${words}$`));
-    expect(cover).toHaveAccessibleName(expect.stringContaining(`, ${words}`));
+    expect(cover).toHaveAccessibleName(new RegExp(`, ${words}`));
     focusElement(link);
     expect(tip()).toContain(words);
   });

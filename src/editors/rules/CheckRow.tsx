@@ -133,7 +133,7 @@ export function CheckRow({
         />
       )}
       {problem && (
-        <p role="alert" className="text-xs text-status-failure">
+        <p role="alert" className="text-xs text-destructive">
           {problem}
         </p>
       )}

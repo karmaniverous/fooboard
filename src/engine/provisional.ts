@@ -88,6 +88,9 @@ export function provisionalCell(
       time: textOf(record.time),
       linkUrl: textOf(record.link),
       document: record,
+      full: record,
+      // Status-set badges wait for the jobs (0.4.0, Decision 118).
+      badges: [],
     },
   };
 }

@@ -1,6 +1,7 @@
 /**
  * GitHub REST bodies for the simulated world (spec.md §3.14 *Request
- * surface*): repos, branches, workflow runs, a run attempt's jobs and
+ * surface*): repos, branches, workflow runs, a run attempt's jobs (with
+ * their steps) and
  * compares, shaped as GitHub sends them (the fields the readers parse,
  * and the common ones beside them), with times as GitHub writes them.
  * Pure: the same world and time give the same bodies.
@@ -11,6 +12,7 @@ import type { Commit } from './history';
 import { hash32 } from './random';
 import { jobAt, runAt, type SimRun } from './runs';
 import type { Repo } from './scenario';
+import { stepBodies } from './steps';
 
 /** GitHub's web host, for `html_url`s. */
 const GITHUB_WEB = 'https://github.com';
@@ -90,7 +92,8 @@ export function runBody(
   };
 }
 
-/** A run's jobs as `GET …/attempts/1/jobs` lists them at `t`. */
+/** A run's jobs as `GET …/attempts/1/jobs` lists them at `t`, each with
+ * its steps. */
 export function jobBodies(
   repo: Repo,
   run: SimRun,
@@ -115,6 +118,7 @@ export function jobBodies(
       completed_at:
         state.status === 'completed' ? githubTime(at(job.endAt)) : null,
       html_url: `${GITHUB_WEB}/${repo.fullName}/actions/runs/${String(run.id)}/job/${String(job.id)}`,
+      steps: stepBodies(job, t, (ms) => githubTime(at(ms))),
     };
   });
 }

@@ -2,9 +2,10 @@
  * What every box on the board shows at each detail rung (spec.md C-13),
  * for worst-case sizing. Fixed-form fields are given at their longest form
  * (status name, relative time, short commit), so polling cannot
- * change the layout through them. Badges are taken as shown (capped at
- * 99+): every status cell reserves the widest badge on the board, so all
- * cells pack alike. Free text (branches, commit messages, stage names,
+ * change the layout through them. Badge strips are taken as shown (the
+ * built-in badge capped at 99+, status-set badges as icons, `+n` past
+ * the limit): every status cell reserves the widest strip on the board,
+ * at rung 0 and past it, so all cells pack alike (0.4.0, Decision 124). Free text (branches, commit messages, stage names,
  * group labels) is taken as it is, capped. Stage headers and labelled
  * group labels keep room for their settings gear (spec.md §3.11), always
  * shown. Pure.
@@ -18,8 +19,8 @@ import { PRESETS } from '@/domain/statuses/presets';
 import { UNKNOWN } from '@/domain/statuses/resolved';
 import type { BoardModel } from '@/engine';
 
+import type { ChipSize } from './boardText';
 import {
-  badgeText,
   EMPTY_LABEL,
   EMPTY_SYMBOL,
   firstLine,
@@ -28,6 +29,7 @@ import {
 import { headerGearEm } from './headerGears';
 import { capText, type Rung, RUNG_SHOWS } from './layout';
 import { type Content, type Item } from './packing';
+import { chipSize, stripChips } from './stripChips';
 
 /** Longest forms of the fixed fields. */
 const LONGEST = { time: '59m', commit: '0'.repeat(SHORT_SHA_LENGTH) } as const;
@@ -55,13 +57,16 @@ export function boardContents(
 ): (rung: Rung) => Content[] {
   const trail = headerGearEm(headerGears);
   const status = longestStatus(dashboard.customStatusSets);
-  const badges = Object.values(model.cells).flatMap((c) =>
-    c?.badge ? [badgeText(c.badge)] : [],
-  );
-  const widestBadge = badges.reduce<string | undefined>(
-    (a, b) => (a === undefined || b.length > a.length ? b : a),
-    undefined,
-  );
+  const strips = (one: boolean): ChipSize[][] => {
+    const seen = new Map<string, ChipSize[]>();
+    for (const c of Object.values(model.cells)) {
+      if (c?.derivation.kind !== 'ok') continue;
+      const sizes = stripChips(c.badge, c.derivation.badges, one).map(chipSize);
+      seen.set(JSON.stringify(sizes), sizes);
+    }
+    return [...seen.values()];
+  };
+  const stripsAt = { one: strips(true), more: strips(false) };
   const groups = groupSegments(
     dashboard.stages.map((s) => s.id),
     dashboard.columnGroups,
@@ -98,11 +103,12 @@ export function boardContents(
         });
         continue;
       }
+      const shown = rung === 0 ? stripsAt.one : stripsAt.more;
       const items: Item[] = [];
       if (rung >= RUNG_SHOWS.time)
         items.push({ key: 'time', text: LONGEST.time });
       if (rung >= RUNG_SHOWS.commit) {
-        items.push({ key: 'commit', text: LONGEST.commit, badge: widestBadge });
+        items.push({ key: 'commit', text: LONGEST.commit, strips: shown });
       }
       if (rung >= RUNG_SHOWS.branch && d.branch)
         items.push({ key: 'branch', text: capText(d.branch), free: true });
@@ -115,8 +121,8 @@ export function boardContents(
       }
       out.push({
         lead: rung === 0 ? '\u2298' : `\u2298 ${status}`,
-        // From the commit rung the badge follows the commit it describes.
-        badge: rung < RUNG_SHOWS.commit ? widestBadge : undefined,
+        // From the commit rung the strip follows the commit it describes.
+        strips: rung < RUNG_SHOWS.commit ? shown : undefined,
         items,
       });
     }

@@ -38,6 +38,8 @@ const cell: BoardCell = {
     commit: SHA,
     message: MESSAGE,
     document: { branch: 'dev' },
+    full: { branch: 'dev' },
+    badges: [],
   },
 };
 

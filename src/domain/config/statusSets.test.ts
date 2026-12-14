@@ -1,15 +1,23 @@
 /**
  * Tests for `StatusSetSchema`: a set must be internally consistent (unique
  * ids, cell statuses counting toward its own summary statuses) and can't
- * reuse Unknown's id.
+ * reuse Unknown's id; its status-set badges default to none, have unique
+ * ids that are never Unknown's, and use only `BADGE_ICONS`.
  *
  * @module
  */
 import { describe, expect, it } from 'vitest';
 
+import { always } from '@/domain/rules/always';
 import { presetById } from '@/domain/statuses/presets';
 
-import { PRESET_IDS, type StatusSet, StatusSetSchema } from './statusSets';
+import {
+  BADGE_ICONS,
+  PRESET_IDS,
+  type StatusSet,
+  StatusSetSchema,
+  UNKNOWN_STATUS_ID,
+} from './statusSets';
 
 const base = presetById(PRESET_IDS.githubSingleJob);
 const messages = (set: StatusSet) => {
@@ -47,5 +55,38 @@ describe('StatusSetSchema', () => {
     expect(
       messages({ ...base, cell: [{ ...base.cell[0], id: 'unknown' }] }),
     ).toEqual(['"unknown" is reserved for the built-in status']);
+  });
+
+  describe('badges', () => {
+    const badge = {
+      id: 'flagged',
+      name: 'flagged',
+      color: '#64748b',
+      icon: 'flag' as const,
+      rule: always,
+    };
+
+    it('default to none', () => {
+      expect(StatusSetSchema.parse(base).badges).toEqual([]);
+    });
+
+    it('reject a duplicate id and the Unknown id', () => {
+      expect(messages({ ...base, badges: [badge, badge] })).toEqual([
+        'duplicate badge id: flagged',
+      ]);
+      expect(
+        messages({ ...base, badges: [{ ...badge, id: UNKNOWN_STATUS_ID }] }),
+      ).toEqual([`"${UNKNOWN_STATUS_ID}" is reserved for the built-in status`]);
+    });
+
+    it("don't offer the Problems icon", () => {
+      expect(BADGE_ICONS).not.toContain('triangle-alert');
+      expect(
+        StatusSetSchema.safeParse({
+          ...base,
+          badges: [{ ...badge, icon: 'triangle-alert' }],
+        }).success,
+      ).toBe(false);
+    });
   });
 });

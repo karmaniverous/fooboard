@@ -5,7 +5,9 @@
  * names, so the examples teach exactly the form fooboard writes; every
  * fooboard address in either file is production's canonical host
  * (Decision 96); the envelope and examples are this data model's
- * version; the example link opens to the example's share; and every id
+ * version; the example link encodes exactly the example's JSON, compared
+ * before any migration (#77: a stale link once carried an older version
+ * that migration hid), and opens to the example's share; and every id
  * in the examples is letters, digits and hyphens, as `/ai` asks (a
  * dashboard's id becomes its address).
  *
@@ -19,6 +21,7 @@ import { branchOf } from '@/domain/rules/branch';
 import { readShare } from '@/share/envelope';
 import { SHARE_JSON_LINK_PREFIX, takeShareLink } from '@/share/link';
 import { readLink } from '@/share/readLink';
+import { fromBase64Url } from '@/share/secrets';
 import { windowAt } from '@/test/linkWindow';
 
 import aiMd from '../../public/ai.md?raw';
@@ -90,6 +93,13 @@ describe('the worked examples in /ai', () => {
       );
     },
   );
+
+  it("example 1's link encodes example 1's JSON, before migration", () => {
+    const [, encoded = ''] =
+      /https:\/\/www\.fooboard\.dev\/#j=([A-Za-z0-9_-]+)/.exec(aiMd) ?? [];
+    const decoded = new TextDecoder().decode(fromBase64Url(encoded));
+    expect(JSON.parse(decoded)).toEqual(JSON.parse(examples[0]?.json ?? ''));
+  });
 
   it("example 1's link opens to example 1's share", () => {
     const [link] =

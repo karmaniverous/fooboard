@@ -25,7 +25,8 @@ describe('chosenBranches', () => {
     );
     expect(
       chosenBranches(branches, {
-        branches: { combine: 'or', checks: [glob('main'), glob('preview/*')] },
+        combine: 'or',
+        checks: [glob('main'), glob('preview/*')],
       }),
     ).toEqual(['main', 'preview/bali']);
   });

@@ -33,13 +33,7 @@ export function ShareRefusalNotice({
   const more = lines.length - IMPORT_ISSUES_SHOWN;
   return (
     <>
-      <p
-        role="alert"
-        // The failure red is too dark on the dark dialog (axe, 4.5:1), and
-        // the light destructive red too pale on the light one: each
-        // theme's own token that passes.
-        className="text-sm text-status-failure dark:text-destructive"
-      >
+      <p role="alert" className="text-sm text-destructive">
         {refusalMessage(refusal, origin)}
       </p>
       {lines.length > 0 ? (

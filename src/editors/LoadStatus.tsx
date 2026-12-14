@@ -26,7 +26,7 @@ export function LoadStatus({
   if (state.kind === 'error') {
     return (
       <>
-        <p role="alert" className="text-xs text-status-failure">
+        <p role="alert" className="text-xs text-destructive">
           {state.message}
         </p>
         {onRetry && (

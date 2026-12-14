@@ -24,8 +24,13 @@ const VENDOR_CHUNKS: readonly [RegExp, string][] = [
   ],
 ];
 
-/** The vendor chunk module `id` goes in, if any (Rollup's
- * `manualChunks`). */
-export function manualChunks(id: string): string | undefined {
+/** The vendor chunk module `id` goes in, if any: the name of Rolldown's
+ * one `output.codeSplitting` group. */
+export function vendorChunk(id: string): string | undefined {
   return VENDOR_CHUNKS.find(([pattern]) => pattern.test(id))?.[1];
 }
+
+/** That group, as `vite.config.ts` gives it to Rolldown. `debugName` is its
+ * label in the bundler timing report and changes no chunk name; without
+ * one, Rolldown warns at every build about a group named by a function. */
+export const VENDOR_GROUP = { debugName: 'vendor-chunks', name: vendorChunk };

@@ -25,6 +25,7 @@ import type { Stage } from '@/domain/config/stage';
 import { deriveCell } from '@/domain/derivation';
 import { type CellRules, placeCell } from '@/domain/model/cell';
 import type { SourceRuleOf } from '@/domain/model/sourceRule';
+import type { AmplifyReading } from '@/domain/settings/reader';
 import type { ResolvedAmplifySource } from '@/lib/amplify/rowJobs';
 import { amplifySnapshot } from '@/query/cache';
 import { boostedRootFreshness, rootFreshness } from '@/query/intervals';
@@ -62,6 +63,8 @@ import type { CellView } from './types';
 export interface AmplifyContext extends RefreshClock, AccessContext {
   client: QueryClient;
   rulesFor: (row: AmplifyRow, stageId: string) => CellRules;
+  /** What a row reads: its reader settings (0.4.0, Decision 129). */
+  readingOf: (row: AmplifyRow) => AmplifyReading;
   source: SourceRuleOf<'amplify'>;
   /** Names a key in problems. */
   keyLabel: KeyLabel;
@@ -114,7 +117,10 @@ function deriveApps(
 ): RowDerivation {
   const setFor = (stageId: string) => ctx.rulesFor(row, stageId).set;
   const boost = ctx.boostOf(row.id);
-  const states = apps.map((app) => appState(ctx.client, app, ctx.source));
+  const reading = ctx.readingOf(row);
+  const states = apps.map((app) =>
+    appState(ctx.client, app, ctx.source, reading),
+  );
   const failedAt = states.findIndex((s) => s.failure);
   const failure = states[failedAt]?.failure;
   if (failure)

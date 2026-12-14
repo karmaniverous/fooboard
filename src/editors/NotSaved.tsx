@@ -11,7 +11,7 @@ export function NotSaved({
   error: string | null;
 }): React.JSX.Element | null {
   return error ? (
-    <p role="alert" className="text-xs text-status-failure">
+    <p role="alert" className="text-xs text-destructive">
       Not saved: {error}
     </p>
   ) : null;

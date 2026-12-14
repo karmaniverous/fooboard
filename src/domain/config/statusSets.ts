@@ -3,6 +3,9 @@
  * (the board's chips) and the ordered cell statuses, each with a JSON
  * Schema test over the cell's normalised document; the first match wins.
  * `unknown` is reserved for the built-in status a run matching none takes.
+ * A set may also hold status-set badges (0.4.0, Decisions 117, 122 and
+ * 131.1): short facts about a cell's record, each with a rule over the
+ * full record, shown beside its status without changing it.
  *
  * @module
  */
@@ -51,7 +54,7 @@ const StatusIdSchema = z
   .string()
   .min(1)
   .refine((id) => id !== UNKNOWN_STATUS_ID, {
-    message: `"${UNKNOWN_STATUS_ID}" is reserved for the built-in status`,
+    error: `"${UNKNOWN_STATUS_ID}" is reserved for the built-in status`,
   });
 
 /** A summary status: a board chip and filter. A cell counting toward one
@@ -80,6 +83,38 @@ const CellStatusSchema = z.object({
 });
 export type CellStatus = z.infer<typeof CellStatusSchema>;
 
+/** The icons a status-set badge can show (0.4.0, Decision 130.4): a
+ * fixed set of lucide icons, distinct from the status glyphs and never
+ * `triangle-alert`, the Problems icon. */
+const BadgeIconSchema = z.enum([
+  'flag',
+  'octagon-alert',
+  'circle-alert',
+  'info',
+  'shield-off',
+  'clock',
+  'circle-slash',
+  'bug',
+]);
+
+export type BadgeIcon = z.infer<typeof BadgeIconSchema>;
+
+/** Every status-set badge icon, in the editor's order. */
+export const BADGE_ICONS = BadgeIconSchema.options;
+
+/** A status-set badge (0.4.0, Decisions 117, 118 and 122): shown on a
+ * cell whose full record (every item, each with its nested items) its
+ * `rule` matches. Its id is unique within its set's badges and never
+ * `unknown` (Decision 126.4). */
+const StatusSetBadgeSchema = z.object({
+  id: StatusIdSchema,
+  name: z.string().min(1),
+  color: HexColorSchema,
+  icon: BadgeIconSchema,
+  rule: RuleSchema,
+});
+export type StatusSetBadge = z.infer<typeof StatusSetBadgeSchema>;
+
 const duplicates = (ids: readonly string[]): string[] =>
   ids.filter((id, i) => ids.indexOf(id) !== i);
 
@@ -94,6 +129,8 @@ export const StatusSetSchema = z
     items: RuleSchema.default(always),
     summary: z.array(SummaryStatusSchema).min(1),
     cell: z.array(CellStatusSchema).min(1),
+    /** Status-set badges, in the order a cell shows them. */
+    badges: z.array(StatusSetBadgeSchema).default([]),
   })
   .superRefine((set, ctx) => {
     const summaryIds = set.summary.map((s) => s.id);
@@ -108,6 +145,12 @@ export const StatusSetSchema = z
         code: 'custom',
         message: `duplicate cell status id: ${id}`,
         path: ['cell'],
+      });
+    for (const id of duplicates(set.badges.map((b) => b.id)))
+      ctx.addIssue({
+        code: 'custom',
+        message: `duplicate badge id: ${id}`,
+        path: ['badges'],
       });
     set.cell.forEach((c, i) => {
       if (!summaryIds.includes(c.summary))

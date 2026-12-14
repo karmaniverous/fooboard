@@ -13,7 +13,8 @@
 import { matchesBranchPattern } from '@/domain/matching/branchPattern';
 
 import { branchAt, type Commit, type Push, type RepoHistory } from './history';
-import { between, hash32, type Random, seededRandom } from './random';
+import { drawPlan, pinnedPlan, type Plan } from './plan';
+import { hash32, seededRandom } from './random';
 import type {
   DemoScenario,
   PinnedEvent,
@@ -32,6 +33,8 @@ export interface SimJob {
   startAt: number | null;
   endAt: number;
   conclusion: Conclusion;
+  /** Its marker step, and whether it ran this time (0.4.0). */
+  marker?: { step: string; ran: boolean };
 }
 
 export interface SimRun {
@@ -60,52 +63,6 @@ const JOB_ID_SPACE = 10;
 /** The run id base of a repo: stable, whatever else is simulated. */
 const runIdBase = (repo: string): number =>
   ((hash32(repo) % REPO_ID_SPREAD) + REPO_ID_MIN) * RUN_ID_SPACE;
-
-/** How a run is planned: its waits, durations and outcome. */
-interface Plan {
-  queueMs: number;
-  gapsMs: number[];
-  durationsMs: number[];
-  outcome: RunOutcome;
-  /** The job the outcome falls on. */
-  job: number;
-}
-
-/** A plan drawn from the workflow's ranges and pattern. */
-function drawPlan(w: Workflow, random: Random): Plan {
-  const roll = random();
-  const outcome: RunOutcome =
-    roll < w.outcomes.failure
-      ? 'failure'
-      : roll < w.outcomes.failure + w.outcomes.cancelled
-        ? 'cancelled'
-        : 'success';
-  return {
-    queueMs: between(random, w.queueMs),
-    gapsMs: w.jobs.map(() => between(random, w.gapMs)),
-    durationsMs: w.jobs.map((j) => between(random, j.durationMs)),
-    outcome,
-    job: Math.floor(random() * w.jobs.length),
-  };
-}
-
-/** A pinned run's plan: its own values, else the drawn ones. */
-function pinnedPlan(
-  w: Workflow,
-  e: Extract<PinnedEvent, { kind: 'run' }>,
-  drawn: Plan,
-): Plan {
-  const gap = e.gapMs;
-  return {
-    queueMs: e.queueMs ?? drawn.queueMs,
-    gapsMs: gap === undefined ? drawn.gapsMs : w.jobs.map(() => gap),
-    durationsMs: w.jobs.map(
-      (_, i) => e.durationsMs?.[i] ?? drawn.durationsMs[i],
-    ),
-    outcome: e.outcome,
-    job: Math.min(e.job ?? w.jobs.length - 1, w.jobs.length - 1),
-  };
-}
 
 /** The jobs of a run created at `createdAt` under `plan`. */
 function jobsOf(
@@ -144,6 +101,12 @@ function jobsOf(
       startAt: t,
       endAt,
       conclusion: decisive ? plan.outcome : 'success',
+      ...(spec.marker && {
+        marker: {
+          step: spec.marker.step,
+          ran: plan.marker ?? plan.markerRoll < spec.marker.chance,
+        },
+      }),
     });
     if (decisive) stoppedAt = endAt;
     t = endAt;

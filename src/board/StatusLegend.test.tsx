@@ -1,6 +1,7 @@
 /**
  * Tests for the legend: it lists each set the board's cells use, once,
- * with its statuses, and Unknown.
+ * with its statuses, and Unknown; then its *Badges* section, the
+ * built-in badges then each set's status-set badges (0.4.0).
  *
  * @module
  */
@@ -10,6 +11,8 @@ import { describe, expect, it } from 'vitest';
 import { DashboardSchema } from '@/domain/config/dashboard';
 import { branchRules } from '@/domain/config/placement';
 import { PRESET_IDS } from '@/domain/config/statusSets';
+import { always } from '@/domain/rules/always';
+import { presetById } from '@/domain/statuses/presets';
 
 import { legendSets } from './legendSets';
 import { StatusLegend } from './StatusLegend';
@@ -62,5 +65,41 @@ describe('StatusLegend', () => {
         'listitem',
       ),
     ).toHaveTextContent('Unknown');
+  });
+
+  it('lists the built-in badges, then each set’s badges', () => {
+    const badged = DashboardSchema.parse({
+      ...dashboard,
+      customStatusSets: [
+        {
+          ...presetById(PRESET_IDS.githubDeployTest),
+          id: 'mine',
+          name: 'Mine',
+          badges: [
+            {
+              id: 'scan',
+              name: 'scan skipped',
+              color: '#b45309',
+              icon: 'shield-off',
+              rule: always,
+            },
+          ],
+        },
+      ],
+      settings: { statusSets: { github: 'mine' } },
+    });
+    render(<StatusLegend dashboard={badged} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Legend' }));
+    const badges = screen.getByRole('region', { name: 'Badges' });
+    expect(
+      within(
+        within(badges).getByRole('list', { name: 'Built-in badges' }),
+      ).getAllByRole('listitem'),
+    ).toHaveLength(2);
+    expect(within(badges).getByText('behind')).toBeInTheDocument();
+    expect(within(badges).getByText('diverged')).toBeInTheDocument();
+    expect(
+      within(badges).getByRole('list', { name: 'Mine badges' }),
+    ).toHaveTextContent('scan skipped');
   });
 });

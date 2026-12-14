@@ -184,22 +184,19 @@ describe('deriveGithubRow', () => {
     });
   });
 
-  it('reads the next runs page only while the window needs it', async () => {
+  it("reads the next runs page only while the row's Runs per repo needs it", async () => {
     const client = new QueryClient();
     const runs = await demoRuns(REPO);
     seedRuns(client, REPO, runs, { hasNext: true });
-    const ctx = demoContext(client, REPO);
-    const wide = {
-      ...ctx,
-      source: { ...ctx.source, reader: { ...ctx.source.reader, runs: 200 } },
-    };
+    const reading = (runsPerRepo: number) =>
+      demoContext(client, REPO, {
+        readingOf: () => ({ runsPerRepo, skipPullRequests: true }),
+      });
+    const wide = reading(200);
     expect(deriveGithubRow(wide, row).needs.map(keyOf)).toContain(
       runsKey(REPO, 2),
     );
-    const narrow = {
-      ...ctx,
-      source: { ...ctx.source, reader: { ...ctx.source.reader, runs: 100 } },
-    };
+    const narrow = reading(100);
     expect(deriveGithubRow(narrow, row).needs.map(keyOf)).not.toContain(
       runsKey(REPO, 2),
     );

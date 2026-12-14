@@ -39,7 +39,11 @@ import type { Dashboard } from '@/domain/config/dashboard';
 import { sourcesWithItems } from '@/domain/model/sources';
 import type { SettingsPlace } from '@/domain/settings/places';
 import { NotSaved } from '@/editors/NotSaved';
-import { SourcesWithItemsContext } from '@/editors/rules/samples';
+import {
+  type BranchSample,
+  BranchSamplesContext,
+  SourcesWithItemsContext,
+} from '@/editors/rules/samples';
 import { OpenPlaceContext } from '@/editors/settings/openPlace';
 import { SettingsEntries } from '@/editors/settings/SettingsEditor';
 import { useValidatedChange } from '@/editors/useValidatedChange';
@@ -59,6 +63,8 @@ export interface SettingsPopupActions {
   /** Open *Edit dashboard* at a place's settings; absent where the board
    * has no dashboard editor (the demo, until N3b). */
   onOpenSettings?: (place: SettingsPlace) => void;
+  /** The Amplify branch lists read, for the branch rule's preview. */
+  branchSamples?: readonly BranchSample[];
 }
 
 function SettingsPopup({
@@ -66,6 +72,7 @@ function SettingsPopup({
   request,
   onChange,
   onOpenSettings,
+  branchSamples = [],
   onClose,
 }: SettingsPopupActions & {
   dashboard: Dashboard;
@@ -94,12 +101,14 @@ function SettingsPopup({
   const editor = (
     <OpenPlaceContext value={onOpenSettings && openInEditor}>
       <SourcesWithItemsContext value={sourcesWithItems(dashboard)}>
-        <NotSaved error={error} />
-        <SettingsEntries
-          dashboard={dashboard}
-          place={request.place}
-          onChange={update}
-        />
+        <BranchSamplesContext value={branchSamples}>
+          <NotSaved error={error} />
+          <SettingsEntries
+            dashboard={dashboard}
+            place={request.place}
+            onChange={update}
+          />
+        </BranchSamplesContext>
       </SourcesWithItemsContext>
     </OpenPlaceContext>
   );

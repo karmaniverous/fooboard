@@ -2,7 +2,8 @@
  * Every placement and status rule in a dashboard (spec.md A§4.3.7), with
  * where it lives (the level a problem with it is marked on), the item the
  * editor opens on, the source it is for, and what `$` is for it. Status
- * sets are the dashboard's own and every preset in use. Pure.
+ * sets are the dashboard's own and every preset in use, with their badge
+ * rules (0.4.0). Pure.
  *
  * @module
  */
@@ -12,7 +13,7 @@ import {
   PROVIDER_LABELS,
   PROVIDERS,
 } from '@/domain/config/providers';
-import type { NamedKey } from '@/domain/rules/pathKeys';
+import type { PathScope } from '@/domain/rules/pathKeys';
 import type { Rule } from '@/domain/rules/schema';
 import { heldSettings, type SettingsPlace } from '@/domain/settings/places';
 import { rowsUnder } from '@/domain/settings/reads';
@@ -28,7 +29,7 @@ export interface RuleSite {
   provider: Provider;
   rule: Rule | undefined;
   /** What `$` is for the rule. */
-  scope: NamedKey['scope'];
+  scope: PathScope;
   /** Keyed by source at a level several sources share: the rows that
    * level reaches (every row for the dashboard and columns). */
   sharedBy?: readonly string[];
@@ -83,7 +84,7 @@ export function ruleSites(d: Dashboard): RuleSite[] {
       target: EditTarget,
       what: string,
       rule: Rule | undefined,
-      scope: NamedKey['scope'],
+      scope: PathScope,
       sharedBy: readonly string[] = all,
     ) => {
       sites.push({
@@ -176,13 +177,18 @@ export function ruleSites(d: Dashboard): RuleSite[] {
       scope: 'item',
       sharedBy,
     });
-    for (const c of set.cell)
+    // Badge rules are checked as cell-status rules are (0.4.0).
+    const rules = [
+      ...set.cell.map((c) => ({ what: c.name, rule: c.rule })),
+      ...set.badges.map((b) => ({ what: `badge ${b.name}`, rule: b.rule })),
+    ];
+    for (const { what, rule } of rules)
       sites.push({
         level,
         target: level,
-        what: `${set.name}: ${c.name} rule`,
+        what: `${set.name}: ${what} rule`,
         provider: set.provider,
-        rule: c.rule,
+        rule,
         scope: 'record',
         sharedBy,
       });

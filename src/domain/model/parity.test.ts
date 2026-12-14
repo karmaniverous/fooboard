@@ -1,7 +1,8 @@
 /**
  * Parity (spec.md A§4.3.7 *Demo and parity*): the built-in rules give the
  * statuses the PR S presets gave, frozen in `__fixtures__`, on 640 job
- * mixes (names, statuses, conclusions) per GitHub set and every Amplify
+ * mixes (names, statuses, conclusions; each started job with steps in
+ * every state, which change nothing, 0.4.0) per GitHub set and every Amplify
  * job status, including runs where no job counts.
  *
  * @module
@@ -72,6 +73,20 @@ const job = (
   completedAt:
     status === 'completed' ? `2026-10-19T00:1${String(i)}:00Z` : null,
   htmlUrl: `https://github.com/acme/web/actions/runs/1/job/${String(i)}`,
+  // Steps (0.4.0) change no preset's status: a started job carries a
+  // step in each state.
+  steps:
+    status === 'queued' || status === 'waiting'
+      ? []
+      : STATES.map(([s, c], n) => ({
+          name: `step ${String(n + 1)}`,
+          number: n + 1,
+          status: s,
+          conclusion: c,
+          startedAt: null,
+          completedAt: null,
+          htmlUrl: '',
+        })),
 });
 
 /** Every one- and two-job mix of names and states. */

@@ -252,8 +252,10 @@ export function DashboardView({
                 onChange={save}
                 unknown={unknownCells(dashboard, model)}
                 samples={ruleSamples(dashboard.rows, model.cells)}
+                fullSamples={ruleSamples(dashboard.rows, model.cells, true)}
                 branchSamples={model.amplifyBranches}
                 problems={problems.shown}
+                onDismiss={problems.dismiss}
               />
             </BoardActionPanel>
             <BoardActionPanel

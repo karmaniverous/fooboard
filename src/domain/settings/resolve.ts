@@ -20,6 +20,11 @@ import { always } from '@/domain/rules/always';
 import type { Rule } from '@/domain/rules/schema';
 
 import { settingsAt, type SettingsPlace } from './places';
+import {
+  DEFAULT_AMPLIFY_JOBS_PER_BRANCH,
+  DEFAULT_GITHUB_RUNS,
+  DEFAULT_SKIP_PULL_REQUESTS,
+} from './reader';
 import { HOME, readSetting, type SettingField } from './schema';
 
 /** Where a resolved value comes from: a place, or the built-in. */
@@ -30,13 +35,17 @@ export interface Resolved<T> {
   origin: Origin;
 }
 
-/** What a field resolves to: a credential may be none; a status set and
- * an item rule always have a built-in. */
+/** What a field resolves to: a credential may be none; a status set,
+ * an item rule and a reader setting always have a built-in. */
 export interface ResolvedValues {
   githubToken: string | undefined;
   awsKey: string | undefined;
   statusSets: string;
   itemRules: Rule;
+  runsPerRepo: number;
+  skipPullRequests: boolean;
+  jobsPerBranch: number;
+  branchRule: Rule;
 }
 
 /** What each field is when no level sets it (§3.11 *Shape*). */
@@ -47,6 +56,10 @@ const BUILT_IN: {
   awsKey: () => undefined,
   statusSets: (source) => DEFAULT_STATUS_SET_IDS[source],
   itemRules: () => always,
+  runsPerRepo: () => DEFAULT_GITHUB_RUNS,
+  skipPullRequests: () => DEFAULT_SKIP_PULL_REQUESTS,
+  jobsPerBranch: () => DEFAULT_AMPLIFY_JOBS_PER_BRANCH,
+  branchRule: () => always,
 };
 
 /** One tier of two axes, the field's home axis first. */

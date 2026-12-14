@@ -65,6 +65,7 @@ export function RuleEditor({
   target,
   documents,
   noun: nounOverride,
+  full = false,
 }: {
   label: string;
   rule: Rule;
@@ -82,9 +83,12 @@ export function RuleEditor({
   documents?: readonly JSONValue[];
   /** What `documents` are, e.g. "runs". */
   noun?: string;
+  /** Preview over the board's full records (every item), as a
+   * status-set badge rule sees them (0.4.0, Decision 128.3). */
+  full?: boolean;
 }): React.JSX.Element {
   const checks = rule.checks;
-  const records = useRuleSamples(provider);
+  const records = useRuleSamples(provider, full);
   const withItems = useContext(SourcesWithItemsContext);
   const drafted = useDraftCheck(target);
   const docs: readonly JSONValue[] =

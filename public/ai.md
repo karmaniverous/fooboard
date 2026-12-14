@@ -29,7 +29,7 @@ A share is one JSON object:
 ```text
 format         "fooboard-share"
 formatVersion  1
-schemaVersion  8
+schemaVersion  9
 dashboards     an array of one dashboard (or more)
 credentials    null
 ```
@@ -41,6 +41,7 @@ Its full JSON Schema (draft 2020-12): https://www.fooboard.dev/ai.schema.json. F
 - `id` and `name`.
 - `credentials`: `[{ "id": "gh", "kind": "github", "label": "acme GitHub" }, { "id": "aws-prod", "kind": "aws", "label": "acme AWS prod" }]`.
 - `settings`: `{ "githubToken": "gh" }`, and `"awsKey": "aws-prod"` when there are Amplify rows: which credential cells read with. A column, row, group or cell can set its own `settings` with the same fields, for example `{ "awsKey": "aws-staging" }` on the stages of another AWS account.
+- Leave the reader settings out unless the user asks how much of each row's history fooboard reads; the defaults suit most boards. GitHub rows read `runsPerRepo` (1 to 500, default 100: each 100 is one request per repo per poll) and `skipPullRequests` (default `true`); Amplify rows read `jobsPerBranch` (1 to 100, default 20) and `branchRule`, a rule over one entry of Amplify's branch list (`$.branchName`), every branch when left out. Set them in the dashboard's `settings`, a row group's or a row's, for example `{ "runsPerRepo": 200 }`.
 - Leave `settings.hiddenPolling` out unless the user asks how the board polls while its browser tab is hidden. It is `{ "periodMs": 300000, "rampFactor": 0.25 }` by default: hidden, each row polls ever more slowly, each poll `rampFactor` (0.01 to 1) times later than the last, until polls are `periodMs` apart (60000 to 3600000 ms, 1 minute to 1 hour). Only the dashboard's own `settings` has it.
 - `rows`, in board order:
   - a GitHub row: `{ "type": "github", "id": "api-core", "displayName": "api-core", "repo": "acme/api-core" }`;
@@ -79,11 +80,50 @@ Only `value` changes from stage to stage: `^` + the pattern + `$`, where `*` (on
 
 Write every rule this way, with all six fields, so fooboard's editors show it as a branch pattern.
 
+### Statuses from job steps (only if the user asks)
+
+fooboard's built-in status sets read jobs. If the user wants cells to tell apart phases inside one job (deployed, then tested), write a status set of their own (in the dashboard's `customStatusSets`, chosen by id in `settings.statusSets`, e.g. `{ "github": "ci-phases" }`) whose rules test steps. Leave the source rules alone: the built-in GitHub source rule already gives each job (item) a `steps` list, each step with `name`, `state` (`failed`, `cancelled`, `running`, `queued`, `succeeded` or `skipped`, as a job's), `number`, `time`, `startedAt`, `completedAt` and `link`.
+
+- A queued job has no steps yet, and a running job lists its later steps `queued`, so a rule that tests a step that isn't there yet doesn't match: order the cell statuses from the job's state down to its steps. Steps never count as items: counting and item rules see jobs.
+- Test a step by path with an `exists` check, for example `$.items[?@.name == 'ci / Deploy'].steps[?@.name == 'Test' && @.state == 'failed']`. A filter can hold another, so "the deploy job or any of its steps failed" is `$.items[?@.name == 'ci / Deploy' && (@.state == 'failed' || @.steps[?@.state == 'failed'])]`.
+- A descendant (`..`) or wildcard path reaches steps too: `$..state` finds every step's state as well as every job's. Name the job and the step instead.
+- GitHub reports a job that timed out as `cancelled` (its hung step `cancelled`, later ones `skipped`), so a timeout reads as a cancel. A failed cleanup step (`Post …`) fails its job.
+- A source rule's item key may itself hold nested items, `{ "name": "steps", "items": { "path": "$.steps[*]", "keys": [ … ] } }`, one level deep; only a user who customises the source rule needs this, and the built-in already has `steps`.
+
+A worked set, for a reusable `ci` workflow whose check jobs (`ci / Detect`, `ci / Scan`, `ci / Package Checks`, `ci / Service Checks`, `ci / Docs`) run before `ci / Deploy`, which deploys (steps `Superseded check` to `Post-deploy`) and then tests (`AWS environment (deploy role)`, `Await service`, `Test`): the set counts every job that isn't skipped, plus `ci / Deploy`; a row group's item rule `ci / *` keeps only `ci` jobs. Its cell statuses in order, each with its colour and summary status (fooboard's presets' `failing`, `running`, `cancelled` and `ok`):
+
+1. _Checks Failed_ `#892122`, failing: a check job failed.
+2. _Cancelled_ `#475569`, cancelled: a check job or `ci / Deploy` cancelled (a timeout too), a step of `ci / Deploy` cancelled, or its `Superseded check` failed (a superseded re-run fails there on purpose, and so does a failed lookup of the branch head).
+3. _Deploy Failed_ `#cc3336`, failing: `ci / Deploy` or a step of it failed, and no test step has started (running, succeeded, failed or cancelled).
+4. _Tests Failed_ `#e97871`, failing: the same, after a test step started (a failed `Post …` step after `Test` succeeded reads here at once).
+5. _Testing_ `#18692e`, running: a test step started, and `Test` is absent, queued or running, or skipped while `ci / Deploy` still runs (a cancel between test steps skips the rest without cancelling a step).
+6. _Deploying_ `#026565`, running: `ci / Deploy` running and `Post-deploy` not yet succeeded.
+7. _Checking_ `#29579a`, running: a check job queued or running.
+8. _Tested_ `#479b57`, ok: `Test` succeeded.
+9. _Tests Skipped_ `#479b57`, ok: `Test` skipped, the `Deploy` step succeeded and `ci / Deploy` not running.
+10. _Deployed_ `#009a9a`, running: `Post-deploy` succeeded.
+11. _Deploy Skipped_ `#009a9a`, ok: `ci / Deploy` skipped, or its `Deploy` step skipped.
+12. _Checked_ `#5286d3`, running: every check job succeeded or skipped, and `ci / Package Checks` succeeded.
+13. _Queued_ `#e2e8f0`, outlined, running: anything else.
+
+Its badges: _scan skipped_ (`#b45309`, `shield-off`) when `$.items[?@.name == 'ci / Scan' && @.steps[?@.name == 'Secret scan warning' && @.state == 'succeeded']]` exists, and _docs publish failed_ (`#cc3336`, `octagon-alert`) when `$.items[?@.name == 'ci / Publish Docs' && @.state == 'failed']` exists.
+
+### Badges (only if the user asks)
+
+A status set may also list `badges`: short facts shown on a cell beside its status, never changing it, each `{ "id", "name", "color", "icon", "rule" }`. Every badge whose rule matches shows, in order; `icon` is one of `flag`, `octagon-alert`, `circle-alert`, `info`, `shield-off`, `clock`, `circle-slash` or `bug`; ids are unique within the set's badges and never `unknown`. Leave `badges` out when the user wants none.
+
+- A badge's rule sees the record with every job (each with its steps), not only the jobs the set counts, so it can read a job the set's item rule leaves out. Status rules still see only counted jobs.
+- GitHub reports a step with `continue-on-error` that failed as succeeded, so a rule can't see that failure on its own. Ask the user to add a marker step to their workflow that runs only when it happened (`if: steps.<id>.outcome == 'failure'`), and badge on the marker step succeeding, as _scan skipped_ above does.
+- A job with job-level `continue-on-error` that fails reports `failed`, though its run reports success: test the job's `state` directly, with no marker.
+- A badge reads only the run's keys, its jobs and their steps: no logs, annotations or behind/diverged counts.
+
 ### What JSON Schema can't say
 
 - Write every id with letters, digits and hyphens only, short and readable (`api-core`, `prod`, `acme-platform`): a dashboard's id becomes its address (`/d/<id>`), where a dot, slash or space would break the link. Row ids are unique within the dashboard, and so are stage ids, row group ids, column group ids and credential ids.
 - A group's `memberIds` name existing rows (or stages), each in at most one group, and next to each other in board order.
 - `settings.githubToken` names a credential of kind `github`; `settings.awsKey` one of kind `aws`.
+- The reader settings (`runsPerRepo`, `skipPullRequests`, `jobsPerBranch`, `branchRule`) go only in the dashboard's, a row group's or a row's `settings`, never a stage's, a column group's or a cell's (a row's reads serve all its cells); a row sets only its own source's (`runsPerRepo` and `skipPullRequests` on a GitHub row, `jobsPerBranch` and `branchRule` on an Amplify row).
+- Leave `sourceRules` and `customSourceRules` out: the built-in source rules gain fixes and new keys with each fooboard release. A source rule the user customised is a copy that keeps what it had; to gain keys a later release adds, they customise it again.
 - `sourceStageId` names another stage, and sources never form a cycle.
 - A dashboard or credential id that clashes with one already on the user's device is fooboard's to handle: it asks the user about the dashboard and gives the credential a new id.
 
@@ -101,7 +141,7 @@ Three repos, three stages: `dev` from branch `dev`, `release` from `release/**` 
 {
   "format": "fooboard-share",
   "formatVersion": 1,
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "dashboards": [
     {
       "id": "acme",
@@ -197,7 +237,7 @@ Three repos, three stages: `dev` from branch `dev`, `release` from `release/**` 
 
 Its link (the JSON above, minified, as base64url):
 
-https://www.fooboard.dev/#j=eyJmb3JtYXQiOiJmb29ib2FyZC1zaGFyZSIsImZvcm1hdFZlcnNpb24iOjEsInNjaGVtYVZlcnNpb24iOjcsImRhc2hib2FyZHMiOlt7ImlkIjoiYWNtZSIsIm5hbWUiOiJBY21lIiwiY3JlZGVudGlhbHMiOlt7ImlkIjoiZ2giLCJraW5kIjoiZ2l0aHViIiwibGFiZWwiOiJhY21lIEdpdEh1YiJ9XSwic2V0dGluZ3MiOnsiZ2l0aHViVG9rZW4iOiJnaCJ9LCJyb3dzIjpbeyJ0eXBlIjoiZ2l0aHViIiwiaWQiOiJhcGktY29yZSIsImRpc3BsYXlOYW1lIjoiYXBpLWNvcmUiLCJyZXBvIjoiYWNtZS9hcGktY29yZSJ9LHsidHlwZSI6ImdpdGh1YiIsImlkIjoiYXBpLWpvYnMiLCJkaXNwbGF5TmFtZSI6ImFwaS1qb2JzIiwicmVwbyI6ImFjbWUvYXBpLWpvYnMifSx7InR5cGUiOiJnaXRodWIiLCJpZCI6IndlYiIsImRpc3BsYXlOYW1lIjoid2ViIiwicmVwbyI6ImFjbWUvd2ViIn1dLCJzdGFnZXMiOlt7ImlkIjoiZGV2IiwibmFtZSI6ImRldiIsInJ1bGVzIjp7ImdpdGh1YiI6eyJjb21iaW5lIjoiYW5kIiwiY2hlY2tzIjpbeyJwYXRoIjoiJC5icmFuY2giLCJvcGVyYXRvciI6InJlZ2V4IiwidmFsdWUiOiJeZGV2JCIsImlnbm9yZUNhc2UiOmZhbHNlLCJxdWFudGlmaWVyIjoiYW55Iiwibm90IjpmYWxzZX1dfX19LHsiaWQiOiJyZWxlYXNlIiwibmFtZSI6InJlbGVhc2UiLCJzb3VyY2VTdGFnZUlkIjoiZGV2IiwicnVsZXMiOnsiZ2l0aHViIjp7ImNvbWJpbmUiOiJhbmQiLCJjaGVja3MiOlt7InBhdGgiOiIkLmJyYW5jaCIsIm9wZXJhdG9yIjoicmVnZXgiLCJ2YWx1ZSI6Il5yZWxlYXNlLy4rJCIsImlnbm9yZUNhc2UiOmZhbHNlLCJxdWFudGlmaWVyIjoiYW55Iiwibm90IjpmYWxzZX1dfX19LHsiaWQiOiJwcm9kIiwibmFtZSI6InByb2QiLCJzb3VyY2VTdGFnZUlkIjoicmVsZWFzZSIsInJ1bGVzIjp7ImdpdGh1YiI6eyJjb21iaW5lIjoiYW5kIiwiY2hlY2tzIjpbeyJwYXRoIjoiJC5icmFuY2giLCJvcGVyYXRvciI6InJlZ2V4IiwidmFsdWUiOiJebWFpbiQiLCJpZ25vcmVDYXNlIjpmYWxzZSwicXVhbnRpZmllciI6ImFueSIsIm5vdCI6ZmFsc2V9XX19fV19XSwiY3JlZGVudGlhbHMiOm51bGx9
+https://www.fooboard.dev/#j=eyJmb3JtYXQiOiJmb29ib2FyZC1zaGFyZSIsImZvcm1hdFZlcnNpb24iOjEsInNjaGVtYVZlcnNpb24iOjksImRhc2hib2FyZHMiOlt7ImlkIjoiYWNtZSIsIm5hbWUiOiJBY21lIiwiY3JlZGVudGlhbHMiOlt7ImlkIjoiZ2giLCJraW5kIjoiZ2l0aHViIiwibGFiZWwiOiJhY21lIEdpdEh1YiJ9XSwic2V0dGluZ3MiOnsiZ2l0aHViVG9rZW4iOiJnaCJ9LCJyb3dzIjpbeyJ0eXBlIjoiZ2l0aHViIiwiaWQiOiJhcGktY29yZSIsImRpc3BsYXlOYW1lIjoiYXBpLWNvcmUiLCJyZXBvIjoiYWNtZS9hcGktY29yZSJ9LHsidHlwZSI6ImdpdGh1YiIsImlkIjoiYXBpLWpvYnMiLCJkaXNwbGF5TmFtZSI6ImFwaS1qb2JzIiwicmVwbyI6ImFjbWUvYXBpLWpvYnMifSx7InR5cGUiOiJnaXRodWIiLCJpZCI6IndlYiIsImRpc3BsYXlOYW1lIjoid2ViIiwicmVwbyI6ImFjbWUvd2ViIn1dLCJzdGFnZXMiOlt7ImlkIjoiZGV2IiwibmFtZSI6ImRldiIsInJ1bGVzIjp7ImdpdGh1YiI6eyJjb21iaW5lIjoiYW5kIiwiY2hlY2tzIjpbeyJwYXRoIjoiJC5icmFuY2giLCJvcGVyYXRvciI6InJlZ2V4IiwidmFsdWUiOiJeZGV2JCIsImlnbm9yZUNhc2UiOmZhbHNlLCJxdWFudGlmaWVyIjoiYW55Iiwibm90IjpmYWxzZX1dfX19LHsiaWQiOiJyZWxlYXNlIiwibmFtZSI6InJlbGVhc2UiLCJzb3VyY2VTdGFnZUlkIjoiZGV2IiwicnVsZXMiOnsiZ2l0aHViIjp7ImNvbWJpbmUiOiJhbmQiLCJjaGVja3MiOlt7InBhdGgiOiIkLmJyYW5jaCIsIm9wZXJhdG9yIjoicmVnZXgiLCJ2YWx1ZSI6Il5yZWxlYXNlLy4rJCIsImlnbm9yZUNhc2UiOmZhbHNlLCJxdWFudGlmaWVyIjoiYW55Iiwibm90IjpmYWxzZX1dfX19LHsiaWQiOiJwcm9kIiwibmFtZSI6InByb2QiLCJzb3VyY2VTdGFnZUlkIjoicmVsZWFzZSIsInJ1bGVzIjp7ImdpdGh1YiI6eyJjb21iaW5lIjoiYW5kIiwiY2hlY2tzIjpbeyJwYXRoIjoiJC5icmFuY2giLCJvcGVyYXRvciI6InJlZ2V4IiwidmFsdWUiOiJebWFpbiQiLCJpZ25vcmVDYXNlIjpmYWxzZSwicXVhbnRpZmllciI6ImFueSIsIm5vdCI6ZmFsc2V9XX19fV19XSwiY3JlZGVudGlhbHMiOm51bGx9
 
 ## Example 2: GitHub and Amplify, previews and groups
 
@@ -215,7 +255,7 @@ Two API repos deployed by GitHub Actions and two web apps on Amplify Hosting, gr
 {
   "format": "fooboard-share",
   "formatVersion": 1,
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "dashboards": [
     {
       "id": "acme-platform",

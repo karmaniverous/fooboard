@@ -2,6 +2,103 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0] - 2026-12-14
+
+### 🚀 Features
+
+- Data model v9: reader options become settings (#89)
+- Rules see each GitHub job's steps; a custom rule with a `..` path now reaches steps
+- A kept custom source rule notes the built-in keys it lacks
+- *(demo)* Simulated jobs carry their steps
+- Status sets gain badges, evaluated on the cell's full record
+- The badge strip: status-set badges follow the built-in badge on a cell
+- The Statuses editor lists a set's badges, their rules sampled from full records
+- *(demo)* Notifications badges manual runs; the measure board's set badges steps
+- *(demo)* A simulated job may have a marker step that runs on some runs
+- *(demo)* Notifications' status-set badge reads a marker step (cache miss)
+
+### 🐛 Bug Fixes
+
+- A GitHub row's window holds its newest runs, not its oldest
+- Data model v9 refuses a source rule that still says what to read
+- *(a11y)* Each window hint's link on the Sources tab names its row
+- An Amplify job read by two windows counts its translation problem once
+- Drop a persisted cache read before jobs carried their steps
+- *(a11y)* Alert and error text meets 4.5:1 in light and dark (#62)
+- An item rule's filter reads `$` as the job, in the consistency check
+- The ci example reads Testing, not Deployed, after a cancel between test steps
+- From rung 3 a cell with no commit draws its badge strip where the layout reserves it
+- *(demo)* A skipped marker step is completed at once and takes no time
+- *(demo)* Skip a marker step only where the step names list it; a failing job with a skipped marker is tested
+- *(build)* Label the vendor chunk group so Rolldown stops warning
+- *(board)* Rename badgeStrip.ts so no import reaches it for BadgeStrip.tsx
+
+### 🔨 Refactoring
+
+- Window hints carry each row's own limit and fullness; cover the reader branches
+- Keep the steps path and step mapping private to their modules
+- Drop two checks the mutation pass showed change nothing
+- *(demo)* Drop the scenario's unused step names
+- The built-in badge's colours are named once, for the cell and the legend
+- *(demo)* Keep the measure board's set id private
+- Whether a cell has a badge strip comes from stripChips alone
+- *(test)* Name the clash scan's key kinds, so a typo can't compile
+
+### ⚡ Performance
+
+- A read group shares each row's cached window instead of evicting it
+- The Amplify app-state cache keeps the 100 most recently used states
+
+### 📚 Documentation
+
+- README's version 9 note says the comparison is with 0.3.1's built-in
+- Steps, nested items, what a `..` path reaches, and the ci example
+- Status-set badges, the marker-step pattern and a failed job in a successful run
+- Retake the README screenshots and social images with badges
+- The demo's cache-miss badge, from a marker step
+- Retake the screenshots with the demo's cache-miss badge
+- Rewrap the badges e2e spec's description
+- Retake the screenshots for lucide-react's redrawn Link icon
+- *(test)* Say the clash scan's one extension key is broader than either resolver
+- Say which guard catches which module clash, and why directories count
+- *(test)* State the clash test's rule as the scan now enforces it
+- Put the case-only directory pair in CONTRIBUTING's rule itself
+
+### 🧪 Testing
+
+- *(e2e)* Wait for the stage popup to close before opening the cell's
+- Only the chosen custom rule moves the choice to the built-in in v9
+- The dashboard editor lists window hints on the Sources tab
+- Pin the app-state cache's limit and recency, and the hint link's capitals
+- *(e2e)* The Sources tab edits a nested item key
+- The ci example's failed Post step before testing reads Deploy Failed
+- Name the ci example's Package Checks job once
+- Let a closed editor's focus return run inside act
+- The ci example's run builders move to a helper; its test names Package Checks once
+- A ci run whose job ended with Test skipped reads Tests Skipped, not Testing
+- *(e2e)* Status-set badges on the demo board, the legend's Badges section and the Statuses editor's badges
+- A badge's rule edits in place; a board with no badges reserves no strip
+- A cell with no commit and no badges draws no commit item; the strip's line is asserted
+- The demo's coverage holds the cache-miss badge by id; wrap a long comment
+- Give RepoSchema's test file a module header, as its neighbours have
+- Check TypeScript's include pruning directly, and name it as the lint error's cause
+- Scan declaration files and .mjs modules as TypeScript and Vite rank them
+- Pin the clash scan's order and every extension it reads
+- Scan directories beside modules, and only the files git would commit
+- Pin the clash scan's directory keys: case ignored, every ancestor
+- Let only an index directory stand in for a module beside it
+- List only files on disk for the clash scan, and say when git is missing
+- Read the tsconfig projects from tsconfig.json, and fail on a broken one
+- Pin index detection and a case-only directory pair with one index
+- Point the clash scan's git error at its cause, whatever it is
+
+### 🎨 Styling
+
+- *(demo)* Sort the measure board's imports
+
+### 💼 Other
+
+- Npm audit fix
 ## [0.3.1] - 2026-11-19
 
 ### 🚀 Features

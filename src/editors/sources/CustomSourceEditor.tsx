@@ -1,15 +1,13 @@
 /**
  * A source rule the dashboard owns (spec.md A§4.3.7): its name, record
  * and item keys (translation rules previewed over the raw data of the
- * board's records), the order key, which records to keep, and what the
- * reader asks for (GitHub runs; Amplify jobs per branch and the branch
- * rule, previewed over the branch lists read).
+ * board's records), the order key and which records to keep. What a row
+ * reads (*Runs per repo*, *Skip pull-request runs*, *Jobs per branch*,
+ * the branch rule) is a setting since data model v9 (Decision 115): the
+ * Sources tab's note points there.
  *
  * @module
  */
-import { useContext } from 'react';
-
-import { CheckField } from '@/components/CheckField';
 import { Choice } from '@/components/Choice';
 import {
   CollapsibleItem,
@@ -17,63 +15,18 @@ import {
 } from '@/components/CollapsibleItem';
 import { Button } from '@/components/ui/button';
 import { type Provider, PROVIDER_LABELS } from '@/domain/config/providers';
-import {
-  MAX_AMPLIFY_JOBS_PER_BRANCH,
-  MAX_GITHUB_RUNS,
-  MIN_READ,
-  type SourceRule,
-} from '@/domain/model/sourceRule';
-import { pagesFor } from '@/lib/github';
+import type { SourceRule } from '@/domain/model/sourceRule';
 
 import { CommitInput } from '../fields';
 import { RuleEditor } from '../rules/RuleEditor';
-import {
-  BranchSamplesContext,
-  rawSamples,
-  useRuleSamples,
-} from '../rules/samples';
-import { KeysEditor } from './KeysEditor';
+import { rawSamples, useRuleSamples } from '../rules/samples';
+import { ItemKeysEditor, KeysEditor } from './KeysEditor';
 
 /** What each source's raw data is, for the translation previews. */
 const RAW_NOUNS = {
   github: 'raw runs',
   amplify: 'raw jobs',
 } as const satisfies Record<Provider, string>;
-
-/** The GitHub requests a read of `runs` makes, in words. */
-const requestsText = (runs: number): string => {
-  const pages = pagesFor(runs);
-  return pages === 1
-    ? '1 request per repo per poll'
-    : `${String(pages)} requests per repo per poll`;
-};
-
-/** A number setting committed on blur, clamped to `[min, max]`. */
-function NumberField({
-  label,
-  value,
-  min,
-  max,
-  onCommit,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  onCommit: (value: number) => void;
-}): React.JSX.Element {
-  return (
-    <CommitInput
-      label={label}
-      className="h-9 w-20"
-      value={String(value)}
-      onCommit={(text) => {
-        const n = Math.round(Number(text));
-        if (Number.isFinite(n)) onCommit(Math.min(max, Math.max(min, n)));
-      }}
-    />
-  );
-}
 
 export function CustomSourceEditor({
   rule,
@@ -92,7 +45,6 @@ export function CustomSourceEditor({
 }): React.JSX.Element {
   const records = useRuleSamples(rule.provider);
   const raw = rawSamples(records, rule.items?.path);
-  const branches = useContext(BranchSamplesContext);
   const target = chosen ? `source:${rule.provider}` : undefined;
   return (
     <CollapsibleItem
@@ -146,7 +98,7 @@ export function CustomSourceEditor({
                 }}
               />
             </label>
-            <KeysEditor
+            <ItemKeysEditor
               title="Item keys"
               keys={rule.items.keys}
               samples={raw.items}
@@ -179,65 +131,6 @@ export function CustomSourceEditor({
             onChange({ ...rule, keep });
           }}
         />
-        <h4 className="text-xs font-semibold">What to read</h4>
-        {rule.provider === 'github' ? (
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <CheckField
-              label="Skip pull-request runs"
-              checked={rule.reader.excludePullRequests}
-              onCheckedChange={(excludePullRequests) => {
-                onChange({
-                  ...rule,
-                  reader: { ...rule.reader, excludePullRequests },
-                });
-              }}
-            />
-            <span className="flex items-center gap-1">
-              Runs per repo
-              <NumberField
-                label="Runs per repo"
-                value={rule.reader.runs}
-                min={MIN_READ}
-                max={MAX_GITHUB_RUNS}
-                onCommit={(runs) => {
-                  onChange({ ...rule, reader: { ...rule.reader, runs } });
-                }}
-              />
-            </span>
-            <span className="text-muted-foreground">
-              {requestsText(rule.reader.runs)}
-            </span>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-1 text-xs">
-            <span className="flex items-center gap-1">
-              Jobs per branch
-              <NumberField
-                label="Jobs per branch"
-                value={rule.reader.jobsPerBranch}
-                min={MIN_READ}
-                max={MAX_AMPLIFY_JOBS_PER_BRANCH}
-                onCommit={(jobsPerBranch) => {
-                  onChange({
-                    ...rule,
-                    reader: { ...rule.reader, jobsPerBranch },
-                  });
-                }}
-              />
-            </span>
-            <span>Branches to read (every branch when empty)</span>
-            <RuleEditor
-              label={`${rule.name} branch rule`}
-              rule={rule.reader.branches}
-              newPath="$.branchName"
-              documents={branches}
-              noun="branches"
-              onChange={(branches) => {
-                onChange({ ...rule, reader: { ...rule.reader, branches } });
-              }}
-            />
-          </div>
-        )}
       </div>
     </CollapsibleItem>
   );

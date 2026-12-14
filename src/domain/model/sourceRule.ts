@@ -2,9 +2,12 @@
  * Source rules (spec.md A§4.3.7): one per source, turning a source's raw
  * data into records. Each key is an ordered list of translations (the
  * first whose rule matches gives the value, or copies one from a path; a
- * translation with no checks is a catch-all). A source rule may say where
+ * translation with no checks is a catch-all); an item key may instead be
+ * a nested list, translated per element (0.4.0, Decision 114). A source rule may say where
  * the raw data's items are and how to translate each, which records to
- * keep, which key orders records, and what its reader asks for.
+ * keep and which key orders records. What a row reads (runs per repo,
+ * jobs per branch, which branches) is a setting, not part of the rule
+ * (data model v9, Decision 115: `domain/settings/reader.ts`).
  *
  * @module
  */
@@ -28,79 +31,48 @@ const KeySchema = z.object({
 });
 export type KeyDef = z.infer<typeof KeySchema>;
 
+/** A nested item key (0.4.0, Decision 114): a list inside each item (a
+ * GitHub job's steps), translated per element by its own plain keys.
+ * Nesting is one level. */
+const NestedKeySchema = z.object({
+  name: z.string().min(1),
+  items: z.object({ path: z.string().min(1), keys: z.array(KeySchema) }),
+});
+export type NestedKeyDef = z.infer<typeof NestedKeySchema>;
+
+/** An item key: translated, or nested items (data model v9, D2). */
+const ItemKeySchema = z.union([KeySchema, NestedKeySchema]);
+export type ItemKeyDef = z.infer<typeof ItemKeySchema>;
+
+/** Is `key` a nested item key? */
+export const isNestedKey = (key: ItemKeyDef): key is NestedKeyDef =>
+  'items' in key;
+
+/** Why a source rule may not say what to read since data model v9. */
+export const READER_MOVED =
+  'reader options are settings since data model v9 (runsPerRepo, skipPullRequests, jobsPerBranch, branchRule)';
+
 const base = {
   id: z.string().min(1),
   name: z.string().min(1),
   keys: z.array(KeySchema),
   /** Where the raw data's items are, and their keys. */
   items: z
-    .object({ path: z.string().min(1), keys: z.array(KeySchema) })
+    .object({ path: z.string().min(1), keys: z.array(ItemKeySchema) })
     .optional(),
   /** Records failing this are dropped before placement. */
   keep: RuleSchema.default(always),
   /** The key that orders records, newest last. */
   order: z.string().min(1),
+  /** Gone in data model v9: refused, not dropped, so a share or store
+   * still carrying one (an assistant's, or a v8 rule the migration
+   * couldn't read) says why instead of losing it unnoticed. */
+  reader: z.never({ error: READER_MOVED }).optional(),
 };
-
-/** The fewest runs or jobs a reader may ask for. */
-export const MIN_READ = 1;
-/** The most runs the GitHub reader may read per repo, and its default. */
-export const MAX_GITHUB_RUNS = 500;
-export const DEFAULT_GITHUB_RUNS = 100;
-/** The most jobs the Amplify reader may read per branch, and its default. */
-export const MAX_AMPLIFY_JOBS_PER_BRANCH = 100;
-export const DEFAULT_AMPLIFY_JOBS_PER_BRANCH = 20;
-
-/** What the GitHub reader asks for, by default. */
-const GITHUB_READER_DEFAULTS = {
-  excludePullRequests: true,
-  runs: DEFAULT_GITHUB_RUNS,
-};
-
-/** What the Amplify reader asks for, by default: every branch. */
-const AMPLIFY_READER_DEFAULTS = {
-  jobsPerBranch: DEFAULT_AMPLIFY_JOBS_PER_BRANCH,
-  branches: always,
-};
-
-/** What the GitHub reader asks for. */
-const GithubReaderSchema = z.object({
-  /** Filtered in the browser: the runs API can't exclude an event. */
-  excludePullRequests: z
-    .boolean()
-    .default(GITHUB_READER_DEFAULTS.excludePullRequests),
-  runs: z
-    .number()
-    .int()
-    .min(MIN_READ)
-    .max(MAX_GITHUB_RUNS)
-    .default(DEFAULT_GITHUB_RUNS),
-});
-
-/** What the Amplify reader asks for. */
-const AmplifyReaderSchema = z.object({
-  jobsPerBranch: z
-    .number()
-    .int()
-    .min(MIN_READ)
-    .max(MAX_AMPLIFY_JOBS_PER_BRANCH)
-    .default(DEFAULT_AMPLIFY_JOBS_PER_BRANCH),
-  /** Over one entry of Amplify's branch list; empty: every branch. */
-  branches: RuleSchema.default(always),
-});
-export type AmplifyReaderOptions = z.infer<typeof AmplifyReaderSchema>;
 
 export const SourceRuleSchema = z.discriminatedUnion('provider', [
-  z.object({
-    ...base,
-    provider: z.literal('github'),
-    reader: GithubReaderSchema.default(GITHUB_READER_DEFAULTS),
-  }),
-  z.object({
-    ...base,
-    provider: z.literal('amplify'),
-    reader: AmplifyReaderSchema.default(AMPLIFY_READER_DEFAULTS),
-  }),
+  z.object({ ...base, provider: z.literal('github') }),
+  z.object({ ...base, provider: z.literal('amplify') }),
 ]);
 export type SourceRule = z.infer<typeof SourceRuleSchema>;
 

@@ -6,7 +6,14 @@
  * dismissing the last unmapped entry closes its panel and focuses the
  * board's title.
  */
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
@@ -37,18 +44,25 @@ function renderDemo(storage = memoryStorage()) {
 
 const editor = () => screen.queryByRole('dialog', { name: 'Edit dashboard' });
 
+/** Every cell has loaded (none is a busy placeholder): the board is
+ * quiet, so a test acts on the same board however fast the runner. */
+const boardLoaded = () =>
+  waitFor(() => {
+    expect(document.querySelector('[aria-busy]')).toBeNull();
+  }, FIND);
+
 describe('board fixes', () => {
   it(
     "opens the editor at a row's problem, and closes it",
     async () => {
       renderDemo();
-      fireEvent.click(
-        await screen.findByRole(
-          'button',
-          { name: /problem: .*Open the editor at it$/ },
-          FIND,
-        ),
+      const mark = await screen.findByRole(
+        'button',
+        { name: /problem: .*Open the editor at it$/ },
+        FIND,
       );
+      await boardLoaded();
+      fireEvent.click(mark);
       expect(editor()).toBeVisible();
       fireEvent.click(
         within(editor() ?? document.body).getByRole('button', {
@@ -56,6 +70,10 @@ describe('board fixes', () => {
         }),
       );
       expect(editor()).toBeNull();
+      // Let the closed panel's focus return run inside act.
+      await act(async () => {
+        await new Promise((done) => setTimeout(done, PANEL_CLOSE_MS));
+      });
     },
     DEMO_RENDER_TIMEOUT_MS,
   );

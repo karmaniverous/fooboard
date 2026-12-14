@@ -20,11 +20,20 @@ import { type BoardCell, cellKey } from '@/engine';
 
 import { addStatusFor, unknownCells } from './unknownRuns';
 
+/** The run's one job. Typed as strings, not `JSONValue`, whose `string`
+ * member would read `link` as the deprecated `String.prototype.link`. */
+const publish: Record<string, string> = {
+  name: 'publish',
+  state: 'skipped',
+  time: '',
+  link: '',
+};
+
 const run: RecordDoc = {
   workflow: 'Release',
   event: 'push',
   branch: 'main',
-  items: [{ name: 'publish', state: 'skipped', time: '', link: '' }],
+  items: [publish],
 };
 
 const base = DashboardSchema.parse({
@@ -62,6 +71,8 @@ const unknownCell = (rowId: string, stageId: string): BoardCell => ({
     time: undefined,
     linkUrl: '',
     document: run,
+    full: run,
+    badges: [],
   },
 });
 
