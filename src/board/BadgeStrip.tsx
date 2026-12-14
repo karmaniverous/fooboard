@@ -14,8 +14,8 @@ import type { CellBadge } from '@/domain/statuses/badges';
 
 import { BadgeChip } from './BadgeChip';
 import { CHIP_CLASS, chipStyle, MORE_CHIP_FILL } from './badgeChipStyle';
-import { moreText, stripChips } from './badgeStrip';
 import { BADGE_STRIP_GAP_EM } from './boardText';
+import { moreText, stripChips } from './stripChips';
 
 /** The gap between a strip's chips. */
 const STRIP_GAP = { gap: `${String(BADGE_STRIP_GAP_EM)}em` };

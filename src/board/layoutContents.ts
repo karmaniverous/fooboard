@@ -19,7 +19,6 @@ import { PRESETS } from '@/domain/statuses/presets';
 import { UNKNOWN } from '@/domain/statuses/resolved';
 import type { BoardModel } from '@/engine';
 
-import { chipSize, stripChips } from './badgeStrip';
 import type { ChipSize } from './boardText';
 import {
   EMPTY_LABEL,
@@ -30,6 +29,7 @@ import {
 import { headerGearEm } from './headerGears';
 import { capText, type Rung, RUNG_SHOWS } from './layout';
 import { type Content, type Item } from './packing';
+import { chipSize, stripChips } from './stripChips';
 
 /** Longest forms of the fixed fields. */
 const LONGEST = { time: '59m', commit: '0'.repeat(SHORT_SHA_LENGTH) } as const;
