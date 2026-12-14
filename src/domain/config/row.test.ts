@@ -1,3 +1,9 @@
+/**
+ * Tests for `RepoSchema`: an `owner/name` repo is accepted, and any other
+ * form is refused with the message that names the form it needs.
+ *
+ * @module
+ */
 import { describe, expect, it } from 'vitest';
 
 import { RepoSchema } from './row';
