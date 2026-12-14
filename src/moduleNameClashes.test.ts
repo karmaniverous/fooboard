@@ -55,6 +55,20 @@ describe('the module name clash scan', () => {
     ]);
   });
 
+  it('finds a declaration file and an .mjs module standing in for a module', () => {
+    expect(
+      moduleNameClashes([
+        'a/Cell.d.ts',
+        'a/cell.ts',
+        'b/view.mjs',
+        'b/View.tsx',
+      ]),
+    ).toEqual([
+      ['a/Cell.d.ts', 'a/cell.ts'],
+      ['b/View.tsx', 'b/view.mjs'],
+    ]);
+  });
+
   it('leaves apart other directories, shared prefixes and non-modules', () => {
     expect(
       moduleNameClashes([

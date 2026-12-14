@@ -22,22 +22,40 @@ import path from 'node:path';
 
 import { group } from 'radash';
 
-/** The extensions an extensionless import may resolve to. */
-const RESOLVED_EXTENSIONS = new Set([
+/** Declaration extensions, each one extension of two parts: TypeScript's
+ * `include` expansion ranks them below `.ts`, `.mts` and `.cts`. */
+const DECLARATION_EXTENSIONS = ['.d.ts', '.d.mts', '.d.cts'];
+
+/** The other extensions a module may stand in with: TypeScript's
+ * `include` priority groups (`.ts`, `.tsx`; `.mts`; `.cts`) and what Vite
+ * tries for an extensionless import (`.mjs`, `.js`, `.mts`, `.ts`, `.jsx`,
+ * `.tsx`). Vite's `.json` is left out: this repo imports JSON by its
+ * full name. */
+const MODULE_EXTENSIONS = new Set([
   '.ts',
   '.tsx',
-  '.js',
-  '.jsx',
   '.mts',
   '.cts',
+  '.mjs',
+  '.js',
+  '.jsx',
 ]);
 
-/** The name `file` is imported by in its directory, ignoring case, or
- * `undefined` when an import can't name it without its extension. */
-const specifierKey = (file: string): string | undefined => {
+/** `file`'s module extension, or `undefined` when it isn't a module. */
+const moduleExtension = (file: string): string | undefined => {
+  const declaration = DECLARATION_EXTENSIONS.find((e) => file.endsWith(e));
+  if (declaration !== undefined) return declaration;
   const extension = path.posix.extname(file);
-  if (!RESOLVED_EXTENSIONS.has(extension)) return undefined;
-  return file.slice(0, -extension.length).toLowerCase();
+  return MODULE_EXTENSIONS.has(extension) ? extension : undefined;
+};
+
+/** `file`'s path less its module extension, ignoring case, or
+ * `undefined` when it isn't a module. */
+const specifierKey = (file: string): string | undefined => {
+  const extension = moduleExtension(file);
+  return extension === undefined
+    ? undefined
+    : file.slice(0, -extension.length).toLowerCase();
 };
 
 /** Each group of `files` (forward-slash paths) one import could reach on
