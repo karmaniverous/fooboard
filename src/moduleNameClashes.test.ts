@@ -87,6 +87,21 @@ describe('the module name clash scan', () => {
     ).toEqual([['a/Cell.ts', 'a/cell/']]);
   });
 
+  it('finds a directory differing only in case from a module beside it', () => {
+    expect(moduleNameClashes(['a/cell.ts', 'a/Cell/index.ts'])).toEqual([
+      ['a/Cell/', 'a/cell.ts'],
+    ]);
+  });
+
+  it('finds directories differing only in case, at every depth', () => {
+    expect(moduleNameClashes(['a/Board/sub/x.ts', 'a/board/sub/y.ts'])).toEqual(
+      [
+        ['a/Board/', 'a/board/'],
+        ['a/Board/sub/', 'a/board/sub/'],
+      ],
+    );
+  });
+
   it('leaves apart other directories, shared prefixes and non-modules', () => {
     expect(
       moduleNameClashes([
