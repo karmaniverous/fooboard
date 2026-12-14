@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import viteConfig from '../vite.config';
 import { vendorChunk } from './chunks';
 
 /** A module id as Rolldown gives it: absolute, with forward slashes. */
@@ -43,5 +44,20 @@ describe('vendorChunk', () => {
     expect(
       vendorChunk(rolldownId(path.join(root, 'node_modules', pkg, 'index.js'))),
     ).toBe(chunk);
+  });
+});
+
+describe('the build’s code-splitting groups', () => {
+  it('label each group named by a function, or Rolldown warns at every build', () => {
+    const output = viteConfig.build?.rolldownOptions?.output;
+    const splitting = Array.isArray(output) ? undefined : output?.codeSplitting;
+    const groups =
+      typeof splitting === 'object' ? (splitting.groups ?? []) : [];
+    expect(groups).not.toHaveLength(0);
+    expect(
+      groups.filter(
+        ({ name, debugName }) => typeof name === 'function' && !debugName,
+      ),
+    ).toEqual([]);
   });
 });

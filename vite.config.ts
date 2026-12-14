@@ -26,7 +26,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 import { aiInstructions } from './vite/aiInstructions.ts';
-import { vendorChunk } from './vite/chunks.ts';
+import { VENDOR_GROUP } from './vite/chunks.ts';
 import { demoPage } from './vite/demoPage.ts';
 import { hosting } from './vite/hostingPlugin.ts';
 import { noDevInstrumentation } from './vite/noDevInstrumentation.ts';
@@ -66,7 +66,7 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     rolldownOptions: {
-      output: { codeSplitting: { groups: [{ name: vendorChunk }] } },
+      output: { codeSplitting: { groups: [VENDOR_GROUP] } },
     },
   },
 });

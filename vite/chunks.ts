@@ -29,3 +29,8 @@ const VENDOR_CHUNKS: readonly [RegExp, string][] = [
 export function vendorChunk(id: string): string | undefined {
   return VENDOR_CHUNKS.find(([pattern]) => pattern.test(id))?.[1];
 }
+
+/** That group, as `vite.config.ts` gives it to Rolldown. `debugName` is its
+ * label in the bundler timing report and changes no chunk name; without
+ * one, Rolldown warns at every build about a group named by a function. */
+export const VENDOR_GROUP = { debugName: 'vendor-chunks', name: vendorChunk };
