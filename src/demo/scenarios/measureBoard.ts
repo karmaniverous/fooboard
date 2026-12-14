@@ -15,8 +15,8 @@
 import { DEMO_DASHBOARD_ID } from '@/demo/constants';
 import type { DemoScenarioInput } from '@/demo/sim/scenario';
 import { branchRules } from '@/domain/config/placement';
-import { ITEM_NAME_PATH } from '@/domain/model/keys';
 import { PRESET_IDS } from '@/domain/config/statusSets';
+import { ITEM_NAME_PATH } from '@/domain/model/keys';
 import { all, exists, is } from '@/domain/model/ruleBuilders';
 import { presetById } from '@/domain/statuses/presets';
 
