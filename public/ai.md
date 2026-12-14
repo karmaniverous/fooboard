@@ -106,6 +106,17 @@ A worked set, for a reusable `ci` workflow whose check jobs (`ci / Detect`, `ci 
 12. _Checked_ `#5286d3`, running: every check job succeeded or skipped, and `ci / Package Checks` succeeded.
 13. _Queued_ `#e2e8f0`, outlined, running: anything else.
 
+Its badges: _scan skipped_ (`#b45309`, `shield-off`) when `$.items[?@.name == 'ci / Scan' && @.steps[?@.name == 'Secret scan warning' && @.state == 'succeeded']]` exists, and _docs publish failed_ (`#cc3336`, `octagon-alert`) when `$.items[?@.name == 'ci / Publish Docs' && @.state == 'failed']` exists.
+
+### Badges (only if the user asks)
+
+A status set may also list `badges`: short facts shown on a cell beside its status, never changing it, each `{ "id", "name", "color", "icon", "rule" }`. Every badge whose rule matches shows, in order; `icon` is one of `flag`, `octagon-alert`, `circle-alert`, `info`, `shield-off`, `clock`, `circle-slash` or `bug`; ids are unique within the set's badges and never `unknown`. Leave `badges` out when the user wants none.
+
+- A badge's rule sees the record with every job (each with its steps), not only the jobs the set counts, so it can read a job the set's item rule leaves out. Status rules still see only counted jobs.
+- GitHub reports a step with `continue-on-error` that failed as succeeded, so a rule can't see that failure on its own. Ask the user to add a marker step to their workflow that runs only when it happened (`if: steps.<id>.outcome == 'failure'`), and badge on the marker step succeeding, as _scan skipped_ above does.
+- A job with job-level `continue-on-error` that fails reports `failed`, though its run reports success: test the job's `state` directly, with no marker.
+- A badge reads only the run's keys, its jobs and their steps: no logs, annotations or behind/diverged counts.
+
 ### What JSON Schema can't say
 
 - Write every id with letters, digits and hyphens only, short and readable (`api-core`, `prod`, `acme-platform`): a dashboard's id becomes its address (`/d/<id>`), where a dot, slash or space would break the link. Row ids are unique within the dashboard, and so are stage ids, row group ids, column group ids and credential ids.
