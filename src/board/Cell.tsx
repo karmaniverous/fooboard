@@ -177,8 +177,11 @@ export function Cell({
       one={rung === 0}
     />
   );
-  // From the commit rung the strip follows the commit it describes (C-13).
-  const badgeAfterCommit = rung >= RUNG_SHOWS.commit && Boolean(commit);
+  // From the commit rung the strip follows the commit it describes (C-13),
+  // in the commit's place even when there is none, where the layout
+  // reserves it (status-set badges need no commit).
+  const badgeAfterCommit = rung >= RUNG_SHOWS.commit;
+  const hasStrip = Boolean(badge) || derivation.badges.length > 0;
 
   // Items are hidden from assistive tech (the cover link's name says it
   // all), except the badge link, which stays reachable.
@@ -193,20 +196,20 @@ export function Cell({
       ),
     });
   }
-  if (rung >= RUNG_SHOWS.commit) {
-    if (commit) {
-      items.push({
-        key: 'commit',
-        node: (
-          <span className="flex items-center" style={gapStyle}>
+  if (rung >= RUNG_SHOWS.commit && (commit || hasStrip)) {
+    items.push({
+      key: 'commit',
+      node: (
+        <span className="flex items-center" style={gapStyle}>
+          {commit && (
             <span aria-hidden className="font-mono" style={textSize('sha')}>
               {shortSha(commit)}
             </span>
-            {strip}
-          </span>
-        ),
-      });
-    }
+          )}
+          {strip}
+        </span>
+      ),
+    });
   }
   if (rung >= RUNG_SHOWS.branch && branch) {
     items.push({

@@ -110,6 +110,28 @@ describe('status-set badges on a cell', () => {
     expect(sha.parentElement?.contains(chip)).toBe(true);
   });
 
+  it('take the commit’s place from rung 3 on a cell with no commit', () => {
+    // The layout reserves the strip after the commit from rung 3, never in
+    // the lead there, so it must not be drawn in the lead (review of #92).
+    const noCommit = cell([badge('a')]);
+    if (noCommit.derivation.kind !== 'ok') throw new Error('not ok');
+    const { container } = render(
+      <Cell
+        cell={{
+          ...noCommit,
+          derivation: { ...noCommit.derivation, commit: undefined },
+        }}
+        rung={3}
+        lineOf={{ commit: 1 }}
+        now={0}
+      />,
+    );
+    const chip = container.querySelector('.rounded-full');
+    const lead = screen.getByText('Tests failed').parentElement;
+    expect(chip).not.toBeNull();
+    expect(lead?.contains(chip)).toBe(false);
+  });
+
   it('are named in the detail', () => {
     render(
       <CellDetail
