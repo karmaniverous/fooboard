@@ -117,7 +117,7 @@ describe('the demo scenario', { timeout: DEMO_COVERAGE_TIMEOUT_MS }, () => {
     };
     const loaded = await settle(env, model);
     record(seen, loaded);
-    // At load, notifications' Staging shows its manual-run badge beside
+    // At load, notifications' Staging shows its cache-miss badge beside
     // a behind badge.
     expect(seen.both).toContain(cellKey('notifications', 'staging'));
     const usedAtLoad = loaded.budgets[ACME_GITHUB]?.used ?? 0;

@@ -9,8 +9,9 @@
  * override (the docs site's Prod deploys from the marketing account,
  * whose key nobody has entered: *Needs credential*). *notifications*
  * deploys with one job: its set, *Notifications*, is the single-job
- * preset with a status-set badge, *manual run*, on runs started by hand
- * (0.4.0), so its Staging cell shows one beside a *behind* badge at load;
+ * preset with a status-set badge, *cache miss*, on a run whose marker
+ * step says the dependency cache restore failed (0.4.0), so its Staging
+ * cell shows one beside a *behind* badge at load;
  * *infra* uses a custom set, *Terraform*, that names only failed,
  * applying and applied, so a queued or cancelled apply shows *Unknown*.
  *
@@ -20,7 +21,7 @@ import { DEMO_DASHBOARD_ID } from '@/demo/constants';
 import type { DemoScenarioInput } from '@/demo/sim/scenario';
 import { branchRules } from '@/domain/config/placement';
 import { PRESET_IDS } from '@/domain/config/statusSets';
-import { all, is } from '@/domain/model/ruleBuilders';
+import { all, exists } from '@/domain/model/ruleBuilders';
 import { presetById } from '@/domain/statuses/presets';
 
 /** The demo's credentials. */
@@ -87,8 +88,16 @@ const github = (name: string, extra: object = {}) => ({
   ...extra,
 });
 
+/** *notifications*' marker step: its deploy job runs it only when the
+ * dependency cache restore (`continue-on-error`) failed, as a CI writes
+ * a marker for a soft failure the jobs API reports as success (0.4.0). */
+export const CACHE_MARKER_STEP = 'Cache restore warning';
+/** The share of *notifications*' deploys whose cache restore fails:
+ * often enough that the badge comes and goes on the board. */
+export const CACHE_MISS_CHANCE = 0.3;
+
 /** *notifications*' status set: the single-job preset with a status-set
- * badge on runs started by hand (`workflow_dispatch`). */
+ * badge, *cache miss*, on a run whose marker step succeeded. */
 export const NOTIFICATIONS_SET_ID = 'notifications';
 const singleJobSet = presetById(PRESET_IDS.githubSingleJob);
 const notificationsSet = {
@@ -97,11 +106,15 @@ const notificationsSet = {
   name: 'Notifications',
   badges: [
     {
-      id: 'manual',
-      name: 'manual run',
+      id: 'cache-miss',
+      name: 'cache miss',
       color: '#6d28d9',
-      icon: 'flag' as const,
-      rule: all(is('$.event', 'workflow_dispatch')),
+      icon: 'clock' as const,
+      rule: all(
+        exists(
+          `$.items[*].steps[?@.name == '${CACHE_MARKER_STEP}' && @.state == 'succeeded']`,
+        ),
+      ),
     },
   ],
 };

@@ -24,6 +24,8 @@ import {
   ACME_PROD_AWS,
   ACME_SERVICES,
   acmeDashboard,
+  CACHE_MARKER_STEP,
+  CACHE_MISS_CHANCE,
 } from './acmeBoard';
 import { acmePinned } from './acmeEvents';
 import { acmeRepo, HOUR, MINUTE, workflow } from './pipeline';
@@ -78,14 +80,32 @@ const preview = workflow('Preview', ['preview/*'], [['deploy', [2, 3]]], {
 });
 const lint = workflow('Lint', ['ci/*'], [['lint', [1, 1]]]);
 
+/** *notifications*' deploy job restores a dependency cache with
+ * `continue-on-error`, then runs a marker step only when the restore
+ * failed (0.4.0): its status set badges the marker (*cache miss*). */
+const markDeploy = (w: ReturnType<typeof workflow>) => ({
+  ...w,
+  jobs: w.jobs.map((j) => ({
+    ...j,
+    marker: { step: CACHE_MARKER_STEP, chance: CACHE_MISS_CHANCE },
+  })),
+});
+
 const services = ACME_SERVICES.map((name) => {
   if (name === 'notifications')
     return repo(
       name,
       [
-        workflow('Deploy', [...DEPLOY_ON, 'preview/*'], [['deploy', [1, 3]]], {
-          outcomes: OUTCOMES,
-        }),
+        markDeploy(
+          workflow(
+            'Deploy',
+            [...DEPLOY_ON, 'preview/*'],
+            [['deploy', [1, 3]]],
+            {
+              outcomes: OUTCOMES,
+            },
+          ),
+        ),
       ],
       { skip: [B.beta] },
     );
