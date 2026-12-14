@@ -1,7 +1,8 @@
 /**
- * Finds modules that stand in for one another: two files in one directory
- * whose names, less a module extension, are the same or differ only in
- * case. Two mechanisms make such a pair break:
+ * Finds modules that share a name: two files in one directory whose
+ * names, less a module extension, are the same or differ only in case.
+ * Two mechanisms make such a pair break (the scan is broader than both;
+ * see `MODULE_EXTENSIONS`):
  *
  * - Expanding a project's `include`, TypeScript skips a file when one of
  *   the same name with a higher-priority extension is also matched
@@ -23,14 +24,19 @@ import path from 'node:path';
 import { group, unique } from 'radash';
 
 /** Declaration extensions, each one extension of two parts: TypeScript's
- * `include` expansion ranks them below `.ts`, `.mts` and `.cts`. */
+ * `include` expansion ranks each below its group's `.ts`, `.mts` or
+ * `.cts`. */
 const DECLARATION_EXTENSIONS = ['.d.ts', '.d.mts', '.d.cts'];
 
-/** The other extensions a module may stand in with: TypeScript's
- * `include` priority groups (`.ts`, `.tsx`; `.mts`; `.cts`) and what Vite
- * tries for an extensionless import (`.mjs`, `.js`, `.mts`, `.ts`, `.jsx`,
- * `.tsx`). Vite's `.json` is left out: this repo imports JSON by its
- * full name. */
+/** The other module extensions: those of TypeScript's `include` priority
+ * groups (`.ts`, `.tsx`, `.d.ts`; `.mts`, `.d.mts`; `.cts`, `.d.cts`) and
+ * those Vite tries for an extensionless import (`.mjs`, `.js`, `.mts`,
+ * `.ts`, `.jsx`, `.tsx`). All of them share one key, which is broader than
+ * either mechanism: TypeScript prunes only within a group, and `.cts` or
+ * `.d.mts` never stands in for `.ts`. Two modules named alike but for
+ * their extensions still mislead a reader, and the repo has none, so the
+ * scan rejects every such pair. Vite's `.json` is left out: this repo
+ * imports JSON by its full name. */
 const MODULE_EXTENSIONS = new Set([
   '.ts',
   '.tsx',

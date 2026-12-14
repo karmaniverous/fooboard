@@ -64,7 +64,7 @@ describe('the module name clash scan', () => {
   });
 
   it.each(['.mts', '.cts', '.js', '.jsx', '.mjs', '.d.mts', '.d.cts'])(
-    'finds a %s module standing in for a .ts one',
+    "finds a %s module sharing a .ts one's name, broader than both resolvers",
     (extension) => {
       expect(moduleNameClashes(['a/cell.ts', `a/Cell${extension}`])).toEqual([
         [`a/Cell${extension}`, 'a/cell.ts'],
