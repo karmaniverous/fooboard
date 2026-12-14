@@ -26,7 +26,6 @@ import { cn } from '@/lib/utils';
 
 import { BUILTIN_BADGE_CLASS, CHIP_CLASS } from './badgeChipStyle';
 import { BadgeStrip } from './BadgeStrip';
-import { stripChips } from './badgeStrip';
 import { CELL_CONTROL } from './cellBox';
 import { CellCover } from './CellCover';
 import { type Keyed, Lines } from './CellLines';
@@ -48,6 +47,7 @@ import { BADGE_STYLE, textSize } from './gridStyles';
 import { type Rung, RUNG_SHOWS } from './layout';
 import { type LineMap } from './packing';
 import { RefreshingDot } from './RefreshingDot';
+import { stripChips } from './stripChips';
 
 export interface CellProps {
   cell: BoardCell | undefined;

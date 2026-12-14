@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { CellBadge } from '@/domain/statuses/badges';
 
-import { chipSize, MAX_CELL_BADGES, stripChips } from './badgeStrip';
+import { chipSize, MAX_CELL_BADGES, stripChips } from './stripChips';
 
 const b = (id: string): CellBadge => ({
   id,
