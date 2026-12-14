@@ -84,6 +84,10 @@ describe('the layout and the smaller text', () => {
       0.45 * 10;
     expect(room([[{ icon: true, count: '2' }]])).toBeCloseTo(withCount);
     expect(room([[{ text: '12' }, { icon: true }]])).toBeCloseTo(strip);
+    // No badge at all reserves nothing, not even the gap before it.
+    expect(
+      minWidth({ lead: 'x', strips: [[]], items: [] }, 10, measure, TEXT_EM),
+    ).toBeCloseTo(measure('x', 10));
     // Every candidate strip is reserved: the widest wins.
     expect(
       room([[{ icon: true }], [{ text: '12' }, { icon: true }], []]),

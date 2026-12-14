@@ -73,6 +73,10 @@ describe('BadgeList', () => {
       color: '#b45309',
       icon: 'shield-off',
     });
+    const checks = latest.current.badges[0]?.rule.checks.length ?? 0;
+    const rule = screen.getByRole('group', { name: 'scan skipped rule' });
+    fireEvent.click(within(rule).getByRole('button', { name: 'Add check' }));
+    expect(latest.current.badges[0]?.rule.checks).toHaveLength(checks + 1);
     fireEvent.click(screen.getByRole('button', { name: 'Add badge' }));
     fireEvent.click(
       screen.getByRole('button', { name: 'Move scan skipped down' }),
