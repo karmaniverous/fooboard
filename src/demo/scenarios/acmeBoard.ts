@@ -8,9 +8,11 @@
  * Prod column's own AWS key (Acme's production account), and one cell
  * override (the docs site's Prod deploys from the marketing account,
  * whose key nobody has entered: *Needs credential*). *notifications*
- * deploys with one job (the single-job preset); *infra* uses a custom
- * set, *Terraform*, that names only failed, applying and applied, so a
- * queued or cancelled apply shows *Unknown*.
+ * deploys with one job: its set, *Notifications*, is the single-job
+ * preset with a status-set badge, *manual run*, on runs started by hand
+ * (0.4.0), so its Staging cell shows one beside a *behind* badge at load;
+ * *infra* uses a custom set, *Terraform*, that names only failed,
+ * applying and applied, so a queued or cancelled apply shows *Unknown*.
  *
  * @module
  */
@@ -18,6 +20,7 @@ import { DEMO_DASHBOARD_ID } from '@/demo/constants';
 import type { DemoScenarioInput } from '@/demo/sim/scenario';
 import { branchRules } from '@/domain/config/placement';
 import { PRESET_IDS } from '@/domain/config/statusSets';
+import { all, is } from '@/domain/model/ruleBuilders';
 import { presetById } from '@/domain/statuses/presets';
 
 /** The demo's credentials. */
@@ -84,11 +87,31 @@ const github = (name: string, extra: object = {}) => ({
   ...extra,
 });
 
-const singleJob = {
-  settings: { statusSets: { github: PRESET_IDS.githubSingleJob } },
+/** *notifications*' status set: the single-job preset with a status-set
+ * badge on runs started by hand (`workflow_dispatch`). */
+export const NOTIFICATIONS_SET_ID = 'notifications';
+const singleJobSet = presetById(PRESET_IDS.githubSingleJob);
+const notificationsSet = {
+  ...singleJobSet,
+  id: NOTIFICATIONS_SET_ID,
+  name: 'Notifications',
+  badges: [
+    {
+      id: 'manual',
+      name: 'manual run',
+      color: '#6d28d9',
+      icon: 'flag' as const,
+      rule: all(is('$.event', 'workflow_dispatch')),
+    },
+  ],
 };
 const services = ACME_SERVICES.map((name) =>
-  github(name, name === 'notifications' ? singleJob : {}),
+  github(
+    name,
+    name === 'notifications'
+      ? { settings: { statusSets: { github: NOTIFICATIONS_SET_ID } } }
+      : {},
+  ),
 );
 
 /** *infra*'s status set: the single-job preset's failed, running and
@@ -99,7 +122,6 @@ const NAMES: Partial<Record<string, string>> = {
   running: 'Applying',
   succeeded: 'Applied',
 };
-const singleJobSet = presetById(PRESET_IDS.githubSingleJob);
 const terraformSet = {
   ...singleJobSet,
   id: TERRAFORM_SET_ID,
@@ -155,6 +177,6 @@ export const acmeDashboard: DemoScenarioInput['dashboard'] = {
     { id: ACME_PROD_AWS, kind: 'aws', label: 'Acme prod AWS' },
     { id: ACME_MARKETING_AWS, kind: 'aws', label: 'Acme marketing AWS' },
   ],
-  customStatusSets: [terraformSet],
+  customStatusSets: [notificationsSet, terraformSet],
   settings: { githubToken: ACME_GITHUB, awsKey: ACME_DEV_AWS },
 };
