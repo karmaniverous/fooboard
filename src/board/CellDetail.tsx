@@ -1,7 +1,7 @@
 /**
  * Cell detail (spec.md C-13): status, phase, branch, commit, commit
- * message, exact time, and the behind/diverged commit subjects in both
- * directions. Shown in a hover/focus tooltip (informational: the cell and
+ * message, exact time, the status-set badges' names (0.4.0), and the
+ * behind/diverged commit subjects in both directions (`CompareDetail`). Shown in a hover/focus tooltip (informational: the cell and
  * its badge are the links, C-13a; the short SHA and the message's first
  * line) and in a detail sheet (a touch tap, or Space on a focused cell),
  * which also carries the links, the
@@ -29,8 +29,8 @@ import type { CellSettingLine } from '@/editors/settings/origins';
 import type { BoardCell } from '@/engine';
 import { readmeSection } from '@/lib/site';
 
+import { SHEET_MUTED } from './cellStyles';
 import {
-  badgeDescription,
   type CellFocus,
   cellKeyHint,
   cellPlace,
@@ -39,11 +39,7 @@ import {
   shortSha,
 } from './cellView';
 import { CommitSha } from './CommitSha';
-
-/** Secondary text on the detail's dark surface (the sheet and the hover
- * card are slate in both themes): the theme's muted text is too dim on
- * it in light (spec.md §3.10, contrast; 4.5:1 or more on slate-900). */
-const SHEET_MUTED = 'text-slate-400';
+import { CompareDetail } from './CompareDetail';
 
 export function CellDetail({
   cell,
@@ -129,31 +125,20 @@ export function CellDetail({
               <dd>{new Date(derivation.time).toLocaleString()}</dd>
             </>
           )}
+          {derivation.badges.length > 0 && (
+            <>
+              <dt className={SHEET_MUTED}>Badges</dt>
+              <dd>{derivation.badges.map((b) => b.name).join(', ')}</dd>
+            </>
+          )}
         </dl>
       )}
       {badge && compare && (
-        <div className="mt-1">
-          <div className="font-semibold text-badge-behind">
-            {badgeDescription(badge)} ({compare.sourceBranch})
-          </div>
-          <SubjectList
-            title="Missing from this branch"
-            subjects={compare.behindSubjects}
-          />
-          <SubjectList
-            title="Only on this branch"
-            subjects={compare.aheadSubjects}
-          />
-          {interactive && (
-            <ExternalLink
-              unstyled
-              href={compare.htmlUrl}
-              className="text-sky-400"
-            >
-              Compare on GitHub
-            </ExternalLink>
-          )}
-        </div>
+        <CompareDetail
+          badge={badge}
+          compare={compare}
+          interactive={interactive}
+        />
       )}
       {interactive && derivation.kind === 'ok' && derivation.linkUrl && (
         <ExternalLink
@@ -188,28 +173,6 @@ export function CellDetail({
           ))}
         </ul>
       )}
-    </div>
-  );
-}
-
-function SubjectList({
-  title,
-  subjects,
-}: {
-  title: string;
-  subjects: readonly string[];
-}): React.JSX.Element | null {
-  if (subjects.length === 0) return null;
-  return (
-    <div className="mt-1">
-      <div className={SHEET_MUTED}>{title}</div>
-      <ul className="list-disc pl-4">
-        {subjects.map((s, i) => (
-          <li key={`${String(i)}-${s}`} className="truncate">
-            {s}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

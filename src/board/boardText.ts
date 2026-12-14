@@ -71,9 +71,44 @@ export function labelWidth(
   return measure(caps, px) + caps.length * LABEL_TRACKING_EM * px;
 }
 
+/** A status-set badge's icon, in ems of the badge's text (0.4.0). */
+export const BADGE_ICON_EM = 1;
+
+/** Space between a chip's icon and its count, in ems of the badge's
+ * text. */
+export const BADGE_ICON_GAP_EM = 0.2;
+
+/** Space between a strip's chips, in ems of the board's text. */
+export const BADGE_STRIP_GAP_EM = 0.25;
+
+/** What a badge chip shows, for measuring: text (the built-in badge's
+ * count, `+n`), or a status-set badge's icon with an optional count. */
+export type ChipSize = { text: string } | { icon: true; count?: string };
+
+/** A badge strip's drawn width: its chips and the gaps between them. */
+export function stripWidth(
+  chips: readonly ChipSize[],
+  fontPx: number,
+  ems: TextEms,
+  measure: Measure,
+): number {
+  const px = ems.badge * fontPx;
+  const chip = (c: ChipSize) =>
+    'text' in c
+      ? badgeWidth(c.text, fontPx, ems, measure)
+      : BADGE_ICON_EM * px +
+        (c.count === undefined
+          ? 0
+          : BADGE_ICON_GAP_EM * px + measure(c.count, px)) +
+        2 * BADGE_PAD_X_EM * px +
+        2 * BADGE_BORDER_PX;
+  const gaps = Math.max(0, chips.length - 1) * BADGE_STRIP_GAP_EM * fontPx;
+  return chips.reduce((sum, c) => sum + chip(c), gaps);
+}
+
 /** A badge's drawn width: its count at its own size, its padding and its
  * border. */
-export function badgeWidth(
+function badgeWidth(
   text: string,
   fontPx: number,
   ems: TextEms,

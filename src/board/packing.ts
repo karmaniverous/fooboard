@@ -1,15 +1,20 @@
 /**
  * Packing a cell's content into lines (spec.md C-13): the lead (icon,
- * label, badge) has the first line; when everything fits on it, the board
+ * label, badge strip) has the first line; when everything fits on it, the board
  * is one line per cell. Otherwise the items fill the following lines left
  * to right, starting a new line only when the next will not fit, and one
  * arrangement (the most demanding content's breaks) applies to every cell.
- * Free text needs only a few characters and is cut off. Badges and group
+ * Free text needs only a few characters and is cut off. Badge strips and group
  * labels are measured as drawn, at their own sizes (`boardText`). Pure.
  *
  * @module
  */
-import { badgeWidth, labelWidth, type TextEms } from './boardText';
+import {
+  type ChipSize,
+  labelWidth,
+  stripWidth,
+  type TextEms,
+} from './boardText';
 
 /** The items a cell can show after its lead, in display order. */
 export type ItemKey = 'time' | 'commit' | 'branch' | 'message' | 'extra';
@@ -26,19 +31,21 @@ export interface Item {
   text: string;
   /** Free text: needs only a few characters, cut off with "…". */
   free?: boolean;
-  /** A badge drawn after this item (the commit, from rung 3). */
-  badge?: string;
+  /** The badge strip drawn after this item (the commit, from rung 3):
+   * room for the widest of these. */
+  strips?: readonly (readonly ChipSize[])[];
 }
 
 /** What one box shows at a rung: the unbreakable lead (with an optional
- * badge), then items. */
+ * badge strip), then items. */
 export interface Content {
   /** Columns the box spans (group labels); its width is shared by them. */
   span?: number;
   lead: string;
   /** The lead is a group label, drawn in capitals at the label size. */
   label?: boolean;
-  badge?: string;
+  /** The badge strip after the lead: room for the widest of these. */
+  strips?: readonly (readonly ChipSize[])[];
   /** Room kept after the lead, in ems (a header's or label's settings
    * gear), so what appears there never reflows the board. */
   trail?: number;
@@ -59,8 +66,14 @@ function widths(
   ems: TextEms,
 ) {
   const gap = ITEM_GAP_EM * fontPx;
-  const badge = (text?: string) =>
-    text ? gap + badgeWidth(text, fontPx, ems, measure) : 0;
+  // Every strip a status cell may show is reserved (0.4.0, Decision 124).
+  const strip = (strips?: readonly (readonly ChipSize[])[]) =>
+    Math.max(
+      0,
+      ...(strips ?? [])
+        .filter((s) => s.length > 0)
+        .map((s) => gap + stripWidth(s, fontPx, ems, measure)),
+    );
   const freeMin = measure('x'.repeat(FREE_TEXT_MIN_CHARS), fontPx);
   return {
     gap,
@@ -68,13 +81,13 @@ function widths(
       (content.label
         ? labelWidth(content.lead, fontPx, ems, measure)
         : measure(content.lead, fontPx)) +
-      badge(content.badge) +
+      strip(content.strips) +
       (content.trail ?? 0) * fontPx,
     items: content.items.map(
       (i) =>
         (i.free
           ? Math.min(measure(i.text, fontPx), freeMin)
-          : measure(i.text, fontPx)) + badge(i.badge),
+          : measure(i.text, fontPx)) + strip(i.strips),
     ),
   };
 }

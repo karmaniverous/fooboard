@@ -1,7 +1,9 @@
 /**
  * Tests for the board's smaller text (spec.md C-13, row N5a, Decision
  * 66): the floor at, below and above 100%, on every screen; and the
- * layout measuring badges and group labels as they are drawn.
+ * layout measuring badge strips (0.4.0: the built-in badge, status-set
+ * badge icons with their counts, and the gaps between chips, reserving
+ * the widest strip) and group labels as they are drawn.
  *
  * @module
  */
@@ -11,8 +13,12 @@ import { input, measure } from '@/test/layoutInput';
 
 import {
   BADGE_BORDER_PX,
+  BADGE_ICON_EM,
+  BADGE_ICON_GAP_EM,
   BADGE_PAD_X_EM,
+  BADGE_STRIP_GAP_EM,
   BASE_FONT_PX,
+  type ChipSize,
   LABEL_TRACKING_EM,
   TEXT_EM,
   type TextEms,
@@ -56,7 +62,7 @@ describe('the layout and the smaller text', () => {
   });
 
   it('keeps room for a badge as drawn: its count at its size, padding and border', () => {
-    const content = { lead: 'x', badge: '12', items: [] };
+    const content = { lead: 'x', strips: [[{ text: '12' }]], items: [] };
     const room = (ems: TextEms) =>
       minWidth(content, 10, measure, ems) - measure('x', 10);
     // The gap before the badge, then the badge.
@@ -66,8 +72,26 @@ describe('the layout and the smaller text', () => {
     expect(room(every(1))).toBeCloseTo(drawn(1) + 2 * BADGE_BORDER_PX);
   });
 
+  it('keeps room for the widest strip as drawn: chips, icons, counts and gaps', () => {
+    const px = 0.8 * 10;
+    const frame = 2 * BADGE_PAD_X_EM * px + 2 * BADGE_BORDER_PX;
+    const icon = BADGE_ICON_EM * px + frame;
+    const withCount = icon + BADGE_ICON_GAP_EM * px + measure('2', px);
+    const strip = measure('12', px) + frame + BADGE_STRIP_GAP_EM * 10 + icon;
+    const room = (strips: ChipSize[][]) =>
+      minWidth({ lead: 'x', strips, items: [] }, 10, measure, TEXT_EM) -
+      measure('x', 10) -
+      0.45 * 10;
+    expect(room([[{ icon: true, count: '2' }]])).toBeCloseTo(withCount);
+    expect(room([[{ text: '12' }, { icon: true }]])).toBeCloseTo(strip);
+    // Every candidate strip is reserved: the widest wins.
+    expect(
+      room([[{ icon: true }], [{ text: '12' }, { icon: true }], []]),
+    ).toBeCloseTo(strip);
+  });
+
   it('gives every column room for its badge as drawn there', () => {
-    const content = { lead: 'x', badge: '99+', items: [] };
+    const content = { lead: 'x', strips: [[{ text: '99+' }]], items: [] };
     const drawn = minWidth(content, BASE_FONT_PX, measure, every(1));
     for (let width = 300; width < 1000; width += 1) {
       const l = fitLayout(

@@ -9,8 +9,9 @@
  * opens the detail sheet; a record with no link gets a button instead,
  * which opens the sheet, as an empty cell does. The behind/diverged badge
  * is a separate link to the compare page, placed above it (links can't
- * nest). The cover's accessible name carries status, time and badge,
- * whatever the rung shows.
+ * nest), first in the cell's badge strip; the status-set badges follow
+ * it (0.4.0, `BadgeStrip`). The cover's accessible name carries status,
+ * time and every badge, whatever the rung shows.
  *
  * Hover and focus are heard on the cell's box, which holds the cover and
  * the badge, so moving onto the badge keeps the cell's tooltip; a leave
@@ -23,6 +24,8 @@ import { ExternalLink } from '@/components/ExternalLink';
 import type { BoardCell } from '@/engine';
 import { cn } from '@/lib/utils';
 
+import { CHIP_CLASS } from './badgeChipStyle';
+import { BadgeStrip } from './BadgeStrip';
 import { CELL_CONTROL } from './cellBox';
 import { CellCover } from './CellCover';
 import { type Keyed, Lines } from './CellLines';
@@ -157,7 +160,8 @@ export function Cell({
         // Coloured fill and solid border in the badge colour; nothing drawn
         // outside the border (C-13). Semibold, the weight the layout
         // measures; size, padding and border from `BADGE_STYLE`.
-        'pointer-events-auto flex-none rounded-full font-semibold leading-[1.45] no-underline',
+        CHIP_CLASS,
+        'pointer-events-auto no-underline',
         badge.kind === 'behind'
           ? 'border-badge-behind bg-badge-behind text-badge-behind-text'
           : 'border-badge-diverged bg-badge-diverged text-badge-diverged-text',
@@ -167,7 +171,15 @@ export function Cell({
       {badgeText(badge)}
     </ExternalLink>
   );
-  // From the commit rung the badge follows the commit it describes (C-13).
+  const strip = (
+    <BadgeStrip
+      builtin={badge}
+      builtinLink={badgeLink}
+      badges={derivation.badges}
+      one={rung === 0}
+    />
+  );
+  // From the commit rung the strip follows the commit it describes (C-13).
   const badgeAfterCommit = rung >= RUNG_SHOWS.commit && Boolean(commit);
 
   // Items are hidden from assistive tech (the cover link's name says it
@@ -192,7 +204,7 @@ export function Cell({
             <span aria-hidden className="font-mono" style={textSize('sha')}>
               {shortSha(commit)}
             </span>
-            {badgeLink}
+            {strip}
           </span>
         ),
       });
@@ -218,6 +230,7 @@ export function Cell({
     branch,
     relative && `${relative} ago`,
     badge && badgeDescription(badge),
+    ...derivation.badges.map((b) => b.name),
     ...markWords(cell),
   ]
     .filter(Boolean)
@@ -268,7 +281,7 @@ export function Cell({
                   {status.name}
                 </span>
               )}
-              {!badgeAfterCommit && badgeLink}
+              {!badgeAfterCommit && strip}
             </>
           }
           items={items}

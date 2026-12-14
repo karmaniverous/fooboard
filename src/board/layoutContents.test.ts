@@ -1,7 +1,7 @@
 /**
  * Tests for worst-case contents (spec.md C-13) on the demo board: headers
  * and group labels are included, fixed fields use their longest forms,
- * the badge moves after the commit from rung 3, and free text appears only
+ * the badge strip moves after the commit from rung 3, and free text appears only
  * at rungs 4 and 5.
  *
  * @module
@@ -35,10 +35,12 @@ describe('boardContents', () => {
     expect(keys(1)).toEqual([]);
     expect(keys(2)).toEqual(['time']);
     expect(keys(3)).toEqual(['time', 'commit']);
-    // The badge moves from the lead to the commit at rung 3.
-    expect(status(2)?.badge).toBeDefined();
-    expect(status(3)?.badge).toBeUndefined();
-    expect(status(3)?.items[1]?.badge).toBeDefined();
+    // The badge strip moves from the lead to the commit at rung 3.
+    const reserved = (strips?: readonly (readonly unknown[])[]) =>
+      (strips ?? []).some((s) => s.length > 0);
+    expect(reserved(status(2)?.strips)).toBe(true);
+    expect(status(3)?.strips).toBeUndefined();
+    expect(reserved(status(3)?.items[1]?.strips)).toBe(true);
     const free = (rung: 3 | 4) =>
       contents(rung).some((c) => c.items.some((i) => i.free));
     expect(free(3)).toBe(false);
@@ -74,5 +76,35 @@ describe('boardContents', () => {
     const contents = boardContents(measureBoard, model, false);
     for (const rung of [0, 3] as const)
       expect(contents(rung).filter((c) => c.trail)).toEqual([]);
+  });
+
+  it("reserves every cell's strip, at rung 0 and past it (0.4.0)", () => {
+    const badge = (id: string) => ({
+      id,
+      name: id,
+      color: '#64748b',
+      icon: 'flag' as const,
+    });
+    const cells = { ...model.cells };
+    const [key, first] = Object.entries(cells).find(
+      ([, c]) => c?.derivation.kind === 'ok' && !c.badge,
+    ) ?? [undefined, undefined];
+    if (!key || first?.derivation.kind !== 'ok') throw new Error('no cell');
+    cells[key] = {
+      ...first,
+      derivation: {
+        ...first.derivation,
+        badges: [badge('a'), badge('b'), badge('c')],
+      },
+    };
+    const contents = boardContents(measureBoard, { cells }, true);
+    const strips = (rung: 0 | 1) =>
+      contents(rung).find((c) => c.lead.startsWith('\u2298'))?.strips;
+    expect(strips(0)).toContainEqual([{ icon: true, count: '2' }]);
+    expect(strips(1)).toContainEqual([{ icon: true }, { text: '+2' }]);
+    // The built-in badges on the demo board are reserved too.
+    expect(
+      strips(1)?.some((s) => s.some((c) => 'text' in c && c.text !== '+2')),
+    ).toBe(true);
   });
 });
