@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 
 import { BUILTIN_BADGE_CLASS, CHIP_CLASS } from './badgeChipStyle';
 import { BadgeStrip } from './BadgeStrip';
+import { stripChips } from './badgeStrip';
 import { CELL_CONTROL } from './cellBox';
 import { CellCover } from './CellCover';
 import { type Keyed, Lines } from './CellLines';
@@ -181,7 +182,7 @@ export function Cell({
   // in the commit's place even when there is none, where the layout
   // reserves it (status-set badges need no commit).
   const badgeAfterCommit = rung >= RUNG_SHOWS.commit;
-  const hasStrip = Boolean(badge) || derivation.badges.length > 0;
+  const hasStrip = stripChips(badge, derivation.badges, false).length > 0;
 
   // Items are hidden from assistive tech (the cover link's name says it
   // all), except the badge link, which stays reachable.
