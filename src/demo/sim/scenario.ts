@@ -46,7 +46,18 @@ const WorkflowSchema = z.object({
   /** Branch globs whose pushes trigger it (`*`, `**` as stage rules). */
   on: z.array(z.string().min(1)).min(1),
   jobs: z
-    .array(z.object({ name: z.string().min(1), durationMs: RangeSchema }))
+    .array(
+      z.object({
+        name: z.string().min(1),
+        durationMs: RangeSchema,
+        /** A marker step after set-up that runs (and succeeds) on this
+         * share of runs and is skipped on the rest, as a CI's step does
+         * that runs only when an earlier soft failure happened (0.4.0). */
+        marker: z
+          .object({ step: z.string().min(1), chance: z.number().min(0).max(1) })
+          .optional(),
+      }),
+    )
     .min(1),
   outcomes: OutcomePatternSchema.default({ failure: 0, cancelled: 0 }),
   queueMs: RangeSchema.default(DEFAULT_QUEUE_MS),
@@ -124,6 +135,8 @@ const PinnedEventSchema = z.discriminatedUnion('kind', [
     queueMs: z.number().nonnegative().optional(),
     durationsMs: z.array(z.number().nonnegative()).optional(),
     gapMs: z.number().nonnegative().optional(),
+    /** Whether its jobs' marker steps run (default: drawn). */
+    marker: z.boolean().optional(),
     /** Its jobs answer this much later (the refreshing dot, Decision 47). */
     slowJobsMs: z.number().nonnegative().optional(),
   }),

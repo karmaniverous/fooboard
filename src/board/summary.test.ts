@@ -45,6 +45,8 @@ const cell = (
       attempt: 1,
       jobs: [],
     },
+    full: {},
+    badges: [],
   },
   active: false,
   badge: undefined,

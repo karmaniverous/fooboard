@@ -105,8 +105,10 @@ describe('BoardGrid', () => {
       const badge = within(row).getByRole('link', {
         name: /^3 commits behind/,
       });
-      // The commit hash is the badge's previous sibling only after the commit.
-      const before = badge.previousElementSibling?.textContent ?? '';
+      // The commit hash is the badge strip's previous sibling only after
+      // the commit (the badge leads its strip).
+      const before =
+        badge.parentElement?.previousElementSibling?.textContent ?? '';
       unmount();
       return /^[0-9a-f]{7}$/.test(before);
     };

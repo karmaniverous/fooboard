@@ -103,9 +103,12 @@ export const acmePinned = [
   // GitHub single job (notifications): every status at load.
   run('notifications', B.alpha, -2, { outcome: 'failure', ...quick }),
   run('notifications', B.dev, -0.3, { queueMs: 2 * MINUTE }),
-  run('notifications', B.staging, -1, {
+  // Its cache restore failed: past the marker step at load, still
+  // running, beside staging's behind badge (*cache miss*, 0.4.0).
+  run('notifications', B.staging, -2, {
     queueMs: 0,
     durationsMs: [3 * MINUTE],
+    marker: true,
   }),
   run('notifications', B.prod, -0.9, { outcome: 'cancelled', ...quick }),
   // payments' staging has a hotfix dev lacks (diverged).

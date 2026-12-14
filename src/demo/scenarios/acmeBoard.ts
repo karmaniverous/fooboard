@@ -8,9 +8,12 @@
  * Prod column's own AWS key (Acme's production account), and one cell
  * override (the docs site's Prod deploys from the marketing account,
  * whose key nobody has entered: *Needs credential*). *notifications*
- * deploys with one job (the single-job preset); *infra* uses a custom
- * set, *Terraform*, that names only failed, applying and applied, so a
- * queued or cancelled apply shows *Unknown*.
+ * deploys with one job: its set, *Notifications*, is the single-job
+ * preset with a status-set badge, *cache miss*, on a run whose marker
+ * step says the dependency cache restore failed (0.4.0), so its Staging
+ * cell shows one beside a *behind* badge at load;
+ * *infra* uses a custom set, *Terraform*, that names only failed,
+ * applying and applied, so a queued or cancelled apply shows *Unknown*.
  *
  * @module
  */
@@ -18,6 +21,7 @@ import { DEMO_DASHBOARD_ID } from '@/demo/constants';
 import type { DemoScenarioInput } from '@/demo/sim/scenario';
 import { branchRules } from '@/domain/config/placement';
 import { PRESET_IDS } from '@/domain/config/statusSets';
+import { all, exists } from '@/domain/model/ruleBuilders';
 import { presetById } from '@/domain/statuses/presets';
 
 /** The demo's credentials. */
@@ -84,11 +88,46 @@ const github = (name: string, extra: object = {}) => ({
   ...extra,
 });
 
-const singleJob = {
-  settings: { statusSets: { github: PRESET_IDS.githubSingleJob } },
+/** *notifications*' marker step: its deploy job runs it only when the
+ * dependency cache restore (`continue-on-error`) failed, as a CI writes
+ * a marker for a soft failure the jobs API reports as success (0.4.0). */
+export const CACHE_MARKER_STEP = 'Cache restore warning';
+/** The share of *notifications*' deploys whose cache restore fails:
+ * often enough that the badge comes and goes on the board. */
+export const CACHE_MISS_CHANCE = 0.3;
+
+/** The id of *notifications*' *cache miss* badge. */
+export const CACHE_MISS_BADGE_ID = 'cache-miss';
+
+/** *notifications*' status set: the single-job preset with a status-set
+ * badge, *cache miss*, on a run whose marker step succeeded. */
+export const NOTIFICATIONS_SET_ID = 'notifications';
+const singleJobSet = presetById(PRESET_IDS.githubSingleJob);
+const notificationsSet = {
+  ...singleJobSet,
+  id: NOTIFICATIONS_SET_ID,
+  name: 'Notifications',
+  badges: [
+    {
+      id: CACHE_MISS_BADGE_ID,
+      name: 'cache miss',
+      color: '#6d28d9',
+      icon: 'clock' as const,
+      rule: all(
+        exists(
+          `$.items[*].steps[?@.name == '${CACHE_MARKER_STEP}' && @.state == 'succeeded']`,
+        ),
+      ),
+    },
+  ],
 };
 const services = ACME_SERVICES.map((name) =>
-  github(name, name === 'notifications' ? singleJob : {}),
+  github(
+    name,
+    name === 'notifications'
+      ? { settings: { statusSets: { github: NOTIFICATIONS_SET_ID } } }
+      : {},
+  ),
 );
 
 /** *infra*'s status set: the single-job preset's failed, running and
@@ -99,7 +138,6 @@ const NAMES: Partial<Record<string, string>> = {
   running: 'Applying',
   succeeded: 'Applied',
 };
-const singleJobSet = presetById(PRESET_IDS.githubSingleJob);
 const terraformSet = {
   ...singleJobSet,
   id: TERRAFORM_SET_ID,
@@ -155,6 +193,6 @@ export const acmeDashboard: DemoScenarioInput['dashboard'] = {
     { id: ACME_PROD_AWS, kind: 'aws', label: 'Acme prod AWS' },
     { id: ACME_MARKETING_AWS, kind: 'aws', label: 'Acme marketing AWS' },
   ],
-  customStatusSets: [terraformSet],
+  customStatusSets: [notificationsSet, terraformSet],
   settings: { githubToken: ACME_GITHUB, awsKey: ACME_DEV_AWS },
 };

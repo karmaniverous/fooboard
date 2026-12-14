@@ -33,6 +33,7 @@ import { RowsEditor } from './RowsEditor';
 import {
   type BranchSample,
   BranchSamplesContext,
+  FullRuleSamplesContext,
   type RuleSamples,
   RuleSamplesContext,
   SourcesWithItemsContext,
@@ -67,6 +68,7 @@ export function DashboardEditor({
   draft,
   unknown,
   samples = {},
+  fullSamples = {},
   branchSamples = [],
   problems = [],
   onDismiss,
@@ -79,6 +81,8 @@ export function DashboardEditor({
   unknown?: readonly UnknownCell[];
   /** The board's records per source, for rule previews. */
   samples?: RuleSamples;
+  /** The same with every item, for badge rules' previews. */
+  fullSamples?: RuleSamples;
   /** The Amplify branch lists read, for the branch rule. */
   branchSamples?: readonly BranchSample[];
   /** The board's problems shown (the Sources tab lists its own). */
@@ -113,59 +117,61 @@ export function DashboardEditor({
   return (
     <EditFocusContext value={focus}>
       <RuleSamplesContext value={samples}>
-        <SourcesWithItemsContext value={withItems}>
-          <BranchSamplesContext value={branchSamples}>
-            <div ref={root}>
-              <Tabs
-                className="flex flex-col gap-3"
-                value={tab}
-                onValueChange={(v) => {
-                  const next = EDITOR_TABS.find((t) => t === v);
-                  if (next) setTab(next);
-                }}
-              >
-                <PanelTabs>
-                  <TabsList aria-label="Editor section">
-                    {EDITOR_TABS.map((t) => (
-                      <TabsTrigger key={t} value={t}>
-                        {t}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                </PanelTabs>
-                <NotSaved error={error} />
-                {/* Only the open tab's panel is mounted (Radix's default). */}
-                <TabsContent value="General">
-                  <GeneralEditor {...props} />
-                </TabsContent>
-                <TabsContent value="Rows">
-                  <RowsEditor {...props} override={draft?.override} />
-                </TabsContent>
-                <TabsContent value="Stages">
-                  <StagesEditor
-                    {...props}
-                    draftPattern={
-                      draft?.tab === 'Stages' ? draft.pattern : undefined
-                    }
-                  />
-                </TabsContent>
-                <TabsContent value="Sources">
-                  <SourcesEditor
-                    {...props}
-                    hints={problems.filter(
-                      (p) => p.target?.kind === 'source' || isWindowHint(p),
-                    )}
-                    onOpen={open}
-                    onDismiss={onDismiss}
-                  />
-                </TabsContent>
-                <TabsContent value="Statuses">
-                  <StatusSetsEditor {...props} unknown={unknown} />
-                </TabsContent>
-              </Tabs>
-            </div>
-          </BranchSamplesContext>
-        </SourcesWithItemsContext>
+        <FullRuleSamplesContext value={fullSamples}>
+          <SourcesWithItemsContext value={withItems}>
+            <BranchSamplesContext value={branchSamples}>
+              <div ref={root}>
+                <Tabs
+                  className="flex flex-col gap-3"
+                  value={tab}
+                  onValueChange={(v) => {
+                    const next = EDITOR_TABS.find((t) => t === v);
+                    if (next) setTab(next);
+                  }}
+                >
+                  <PanelTabs>
+                    <TabsList aria-label="Editor section">
+                      {EDITOR_TABS.map((t) => (
+                        <TabsTrigger key={t} value={t}>
+                          {t}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                  </PanelTabs>
+                  <NotSaved error={error} />
+                  {/* Only the open tab's panel is mounted (Radix's default). */}
+                  <TabsContent value="General">
+                    <GeneralEditor {...props} />
+                  </TabsContent>
+                  <TabsContent value="Rows">
+                    <RowsEditor {...props} override={draft?.override} />
+                  </TabsContent>
+                  <TabsContent value="Stages">
+                    <StagesEditor
+                      {...props}
+                      draftPattern={
+                        draft?.tab === 'Stages' ? draft.pattern : undefined
+                      }
+                    />
+                  </TabsContent>
+                  <TabsContent value="Sources">
+                    <SourcesEditor
+                      {...props}
+                      hints={problems.filter(
+                        (p) => p.target?.kind === 'source' || isWindowHint(p),
+                      )}
+                      onOpen={open}
+                      onDismiss={onDismiss}
+                    />
+                  </TabsContent>
+                  <TabsContent value="Statuses">
+                    <StatusSetsEditor {...props} unknown={unknown} />
+                  </TabsContent>
+                </Tabs>
+              </div>
+            </BranchSamplesContext>
+          </SourcesWithItemsContext>
+        </FullRuleSamplesContext>
       </RuleSamplesContext>
     </EditFocusContext>
   );

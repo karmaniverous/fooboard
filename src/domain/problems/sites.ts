@@ -2,7 +2,8 @@
  * Every placement and status rule in a dashboard (spec.md A§4.3.7), with
  * where it lives (the level a problem with it is marked on), the item the
  * editor opens on, the source it is for, and what `$` is for it. Status
- * sets are the dashboard's own and every preset in use. Pure.
+ * sets are the dashboard's own and every preset in use, with their badge
+ * rules (0.4.0). Pure.
  *
  * @module
  */
@@ -176,13 +177,18 @@ export function ruleSites(d: Dashboard): RuleSite[] {
       scope: 'item',
       sharedBy,
     });
-    for (const c of set.cell)
+    // Badge rules are checked as cell-status rules are (0.4.0).
+    const rules = [
+      ...set.cell.map((c) => ({ what: c.name, rule: c.rule })),
+      ...set.badges.map((b) => ({ what: `badge ${b.name}`, rule: b.rule })),
+    ];
+    for (const { what, rule } of rules)
       sites.push({
         level,
         target: level,
-        what: `${set.name}: ${c.name} rule`,
+        what: `${set.name}: ${what} rule`,
         provider: set.provider,
-        rule: c.rule,
+        rule,
         scope: 'record',
         sharedBy,
       });

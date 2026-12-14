@@ -60,7 +60,7 @@ describe('SettingsPopup', () => {
       'GitHub item rule',
     ])
       expect(within(dialog).getByText(field)).toBeInTheDocument();
-    expect(within(dialog).getByText(/^from /)).toBeInTheDocument();
+    expect(within(dialog).getAllByText(/^from /).length).toBeGreaterThan(0);
     choose(
       within(dialog).getByRole('combobox', {
         name: 'GitHub token for Row api-core',

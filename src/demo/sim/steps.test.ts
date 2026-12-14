@@ -2,7 +2,8 @@
  * Tests for simulated steps: none before a job starts or when it never
  * does; while it runs, earlier steps completed, the current one in
  * progress and later ones queued; a failing or cancelled job's work step
- * (the last but one) ends it and the final step succeeds.
+ * (the last but one) ends it and the final step succeeds; a marker step
+ * follows set-up, succeeded when it ran and skipped when it didn't.
  *
  * @module
  */
@@ -82,10 +83,63 @@ describe('stepBodies', () => {
   });
 
   it('gives a job set-up, work and completion steps by default', () => {
-    expect(stepNames('deploy')).toEqual([
+    expect(stepNames({ name: 'deploy' })).toEqual([
       'Set up job',
       'Run deploy',
       'Complete job',
     ]);
+  });
+
+  it('lists a marker step after set-up: succeeded when it ran, else skipped', () => {
+    const marked = (ran: boolean): SimJob => ({
+      ...job('success'),
+      marker: { step: 'Cache restore warning', ran },
+    });
+    expect(stepNames(marked(true))).toEqual([
+      'Set up job',
+      'Cache restore warning',
+      'Run deploy',
+      'Complete job',
+    ]);
+    const ended = (ran: boolean) =>
+      stepBodies(marked(ran), 500, time).map((s) => [s.name, s.conclusion]);
+    expect(ended(true)).toEqual([
+      ['Set up job', 'success'],
+      ['Cache restore warning', 'success'],
+      ['Run deploy', 'success'],
+      ['Complete job', 'success'],
+    ]);
+    expect(ended(false)[1]).toEqual(['Cache restore warning', 'skipped']);
+    // Skipped by its `if:`, it never runs: completed at once, at the end
+    // of set-up, taking no time (the other steps share the job's).
+    const skipped = stepBodies(marked(false), 150, time);
+    expect(skipped.map((s) => [s.name, s.status, s.conclusion])).toEqual([
+      ['Set up job', 'completed', 'success'],
+      ['Cache restore warning', 'completed', 'skipped'],
+      ['Run deploy', 'in_progress', null],
+      ['Complete job', 'queued', null],
+    ]);
+    expect(skipped[1]).toMatchObject({
+      started_at: '133',
+      completed_at: '133',
+    });
+    // A failing job with a skipped marker still fails at its work step.
+    expect(
+      stepBodies({ ...marked(false), conclusion: 'failure' }, 500, time).map(
+        (s) => s.conclusion,
+      ),
+    ).toEqual(['success', 'skipped', 'failure', 'success']);
+    // Custom names without the marker: nothing is skipped.
+    expect(
+      stepBodies(marked(false), 500, time, ['a', 'b', 'c']).map(
+        (s) => s.conclusion,
+      ),
+    ).toEqual(['success', 'success', 'success']);
+    // A failing job still fails at its work step, after the marker.
+    expect(
+      stepBodies({ ...marked(true), conclusion: 'failure' }, 500, time).map(
+        (s) => s.conclusion,
+      ),
+    ).toEqual(['success', 'success', 'failure', 'success']);
   });
 });

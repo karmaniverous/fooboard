@@ -3,7 +3,8 @@
  * a status set*; Decisions 127, 129.6 and 130.1) as a synthetic status
  * set: a reusable `ci` workflow's phases read from its jobs and the steps
  * of `ci / Deploy`, thirteen rules in order (first match wins), with
- * their summaries and colours. Board configuration, not shipped: fooboard
+ * their summaries and colours, and its two status-set badges (*scan
+ * skipped*, *docs publish failed*). Board configuration, not shipped: fooboard
  * assumes nothing about job or step names, so this lives only with the
  * tests and the README example. Names are made up for the fixture.
  *
@@ -36,6 +37,13 @@ export const DEPLOY_JOB = 'ci / Deploy';
 
 /** A job outside the phases: its state changes no status. */
 export const PUBLISH_DOCS_JOB = 'ci / Publish Docs';
+
+/** The check job whose marker step says its secret scan didn't finish. */
+export const SCAN_JOB = 'ci / Scan';
+
+/** Scan's marker step: it runs (and succeeds) only when the scan didn't
+ * finish (`if: steps.secret-scan.outcome == 'failure'`; Decision 116). */
+export const SCAN_MARKER_STEP = 'Secret scan warning';
 
 /** `ci / Deploy`'s steps, in order: setup, the deploy steps
  * (`Superseded check` to `Post-deploy`), the test steps, then cleanup
@@ -118,6 +126,12 @@ export const CI_STATUSES = {
   deploySkipped: 'deploy-skipped',
   checked: 'checked',
   queued: 'queued',
+} as const;
+
+/** The example's status-set badges, by id. */
+export const CI_BADGES = {
+  scanSkipped: 'scan-skipped',
+  docsPublishFailed: 'docs-publish-failed',
 } as const;
 
 const I = CI_STATUSES;
@@ -255,6 +269,28 @@ export const ciStatusSet: StatusSet = StatusSetSchema.parse({
       all(exists('$.items[*]')),
       true,
     ),
+  ],
+  badges: [
+    {
+      id: CI_BADGES.scanSkipped,
+      name: 'scan skipped',
+      color: '#b45309',
+      icon: 'shield-off',
+      rule: all(
+        job(
+          `@.name == '${SCAN_JOB}' && @.steps[?@.name == '${SCAN_MARKER_STEP}' && @.state == '${S.succeeded}']`,
+        ),
+      ),
+    },
+    {
+      id: CI_BADGES.docsPublishFailed,
+      name: 'docs publish failed',
+      color: '#cc3336',
+      icon: 'octagon-alert',
+      rule: all(
+        job(`@.name == '${PUBLISH_DOCS_JOB}' && @.state == '${S.failed}'`),
+      ),
+    },
   ],
 });
 

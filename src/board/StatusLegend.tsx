@@ -1,6 +1,7 @@
 /**
  * The board's legend (spec.md A§4.3.6): each status set its cells use,
- * with its statuses as cells show them, then Unknown. Opened by an icon
+ * with its statuses as cells show them, then Unknown, then the badges
+ * (0.4.0: the built-in badges and each set's status-set badges). Opened by an icon
  * button named, and tooltipped, *Legend* (spec 0.2.0 §3.A), whose focus
  * returns without the tooltip after a touch (`useTouchFocusReturn`).
  *
@@ -26,6 +27,7 @@ import { cn } from '@/lib/utils';
 import { LEGEND } from './actionLabels';
 import { BoardActionButton } from './BoardActionButton';
 import { STATUS_GLYPH, statusLook } from './cellView';
+import { LegendBadges } from './LegendBadges';
 import { legendSets } from './legendSets';
 
 function Swatch({ status }: { status: ResolvedStatus }): React.JSX.Element {
@@ -87,6 +89,7 @@ export function StatusLegend({
           A cell shows the first status its run matches; Unknown when it matches
           none.
         </p>
+        <LegendBadges sets={sets} />
       </PopoverContent>
     </Popover>
   );

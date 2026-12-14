@@ -792,6 +792,50 @@
               "rule"
             ]
           }
+        },
+        "badges": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "flag",
+                  "octagon-alert",
+                  "circle-alert",
+                  "info",
+                  "shield-off",
+                  "clock",
+                  "circle-slash",
+                  "bug"
+                ]
+              },
+              "rule": {
+                "$ref": "#/$defs/Rule"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "color",
+              "icon",
+              "rule"
+            ]
+          }
         }
       },
       "required": [

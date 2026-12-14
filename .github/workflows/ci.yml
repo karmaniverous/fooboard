@@ -58,8 +58,9 @@ jobs:
 
   # Playwright smoke and accessibility tests (spec.md §3.10, Decision 40)
   # against `vite preview` serving customHttp.yml's headers, in Chromium.
-  # The release hooks don't run them: they run here, beside the quality
-  # jobs. The browser pass runs every engine locally (CONTRIBUTING).
+  # They run here, beside the quality jobs, and a release runs them too
+  # (release-it's after:init hook, `npm run e2e:release`). The browser
+  # pass runs every engine locally (CONTRIBUTING).
   e2e:
     name: e2e (chromium)
     runs-on: ubuntu-latest

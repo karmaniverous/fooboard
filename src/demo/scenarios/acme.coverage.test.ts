@@ -3,6 +3,7 @@
  * `DEMO_COVERAGE_WINDOW_MS` of simulated time from its opening, the
  * shipped scenario's board shows every status of each preset and
  * *Unknown*, behind and diverged badges (one appearing and clearing), a
+ * status-set badge beside a built-in badge at load (0.4.0), a
  * run after load whose cell refreshes while its jobs load, an error, a
  * missing credential, *No app*, *no records* and runs left unmapped on
  * purpose, and it keeps changing (new runs land, commits are promoted).
@@ -20,7 +21,13 @@ import { demoEnv, settle } from '@/test/boardModel';
 import { DEMO_COVERAGE_TIMEOUT_MS } from '@/test/timeouts';
 
 import { acmeScenario } from './acme';
-import { ACME_FRONTEND, ACME_GITHUB, ACME_INFRA } from './acmeBoard';
+import {
+  ACME_FRONTEND,
+  ACME_GITHUB,
+  ACME_INFRA,
+  CACHE_MISS_BADGE_ID,
+  NOTIFICATIONS_SET_ID,
+} from './acmeBoard';
 
 /** How far the clock moves between reads of the board: the idle poll
  * interval, the longest a visitor's board within its budget goes
@@ -33,12 +40,13 @@ import { ACME_FRONTEND, ACME_GITHUB, ACME_INFRA } from './acmeBoard';
 const STEP_MS = IDLE_INTERVAL_MS;
 const board = acmeScenario.dashboard;
 
-/** The preset each row reads with. */
+/** The set each row reads with (*notifications*' is the single-job
+ * preset's statuses with a badge). */
 const presetOf = (rowId: string): string =>
   (ACME_FRONTEND as readonly string[]).includes(rowId)
     ? PRESET_IDS.amplify
     : rowId === 'notifications'
-      ? PRESET_IDS.githubSingleJob
+      ? NOTIFICATIONS_SET_ID
       : rowId === ACME_INFRA
         ? 'terraform'
         : PRESET_IDS.githubDeployTest;
@@ -47,6 +55,8 @@ interface Seen {
   statuses: Set<string>;
   empty: Set<string>;
   badges: Set<string>;
+  /** Cells showing the cache-miss badge beside a built-in badge. */
+  both: Set<string>;
   unmapped: Set<string>;
   refreshing: Set<string>;
   /** Each cell's badge over time. */
@@ -73,6 +83,12 @@ function record(seen: Seen, model: BoardModel): void {
         );
       } else seen.empty.add(d.state);
       if (cell.badge) seen.badges.add(cell.badge.kind);
+      if (
+        cell.badge &&
+        d.kind === 'ok' &&
+        d.badges.some((b) => b.id === CACHE_MISS_BADGE_ID)
+      )
+        seen.both.add(key);
       if (cell.refreshing) seen.refreshing.add(key);
       seen.badgeTrail.set(key, [
         ...(seen.badgeTrail.get(key) ?? []),
@@ -98,6 +114,7 @@ describe('the demo scenario', { timeout: DEMO_COVERAGE_TIMEOUT_MS }, () => {
       statuses: new Set(),
       empty: new Set(),
       badges: new Set(),
+      both: new Set(),
       unmapped: new Set(),
       refreshing: new Set(),
       badgeTrail: new Map(),
@@ -105,6 +122,9 @@ describe('the demo scenario', { timeout: DEMO_COVERAGE_TIMEOUT_MS }, () => {
     };
     const loaded = await settle(env, model);
     record(seen, loaded);
+    // At load, notifications' Staging shows its cache-miss badge beside
+    // a behind badge.
+    expect(seen.both).toContain(cellKey('notifications', 'staging'));
     const usedAtLoad = loaded.budgets[ACME_GITHUB]?.used ?? 0;
     while (rel < DEMO_COVERAGE_WINDOW_MS) {
       rel += STEP_MS;
@@ -122,16 +142,16 @@ describe('the demo scenario', { timeout: DEMO_COVERAGE_TIMEOUT_MS }, () => {
     );
     model.destroy();
 
-    const expected = (id: string) =>
-      presetById(id).cell.map((s) => `${id}:${s.id}`);
-    for (const id of [
-      PRESET_IDS.githubDeployTest,
-      PRESET_IDS.githubSingleJob,
-      PRESET_IDS.amplify,
+    const expected = (id: string, preset = id) =>
+      presetById(preset).cell.map((s) => `${id}:${s.id}`);
+    for (const [id, preset] of [
+      [PRESET_IDS.githubDeployTest],
+      [NOTIFICATIONS_SET_ID, PRESET_IDS.githubSingleJob],
+      [PRESET_IDS.amplify],
     ])
       expect(
         [...seen.statuses].filter((s) => s.startsWith(`${id}:`)).sort(),
-      ).toEqual(expected(id).sort());
+      ).toEqual(expected(id, preset).sort());
     expect(seen.statuses).toContain(`terraform:${UNKNOWN_STATUS_ID}`);
     expect([...seen.empty].sort()).toEqual([
       'error',

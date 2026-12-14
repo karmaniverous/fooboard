@@ -5,16 +5,20 @@
  * release and prod; a *Backend* row group of 17 GitHub repos (one keyed
  * to its own jobs, one read with a rejected token) and a *Frontend* row
  * group of 2 Amplify apps (one pinned in two regions) deploying releases
- * from `preview/release` with the group's AWS key. Development only, and
- * the board many tests read.
+ * from `preview/release` with the group's AWS key. Its GitHub rows read
+ * with a copy of the deploy-and-test preset that adds two status-set
+ * badges over every job's steps (0.4.0), so the measurement evaluates
+ * badges on every cell. Development only, and the board many tests read.
  *
  * @module
  */
 import { DEMO_DASHBOARD_ID } from '@/demo/constants';
 import type { DemoScenarioInput } from '@/demo/sim/scenario';
 import { branchRules } from '@/domain/config/placement';
+import { PRESET_IDS } from '@/domain/config/statusSets';
 import { ITEM_NAME_PATH } from '@/domain/model/keys';
-import { all, is } from '@/domain/model/ruleBuilders';
+import { all, exists, is } from '@/domain/model/ruleBuilders';
+import { presetById } from '@/domain/statuses/presets';
 
 import { MEASURE_SCENARIO_MARKER } from './marker';
 
@@ -92,6 +96,31 @@ const preview = (id: string, name: string) => ({
   sourceStageId: 'dev',
 });
 
+/** The GitHub rows' set: the deploy-and-test preset with status-set
+ * badges that read steps, as a board's would. */
+const MEASURE_SET_ID = 'measure-deploy-test';
+const measureSet = {
+  ...presetById(PRESET_IDS.githubDeployTest),
+  id: MEASURE_SET_ID,
+  name: 'Deploy and test, badged',
+  badges: [
+    {
+      id: 'step-failed',
+      name: 'a step failed',
+      color: '#b91c1c',
+      icon: 'octagon-alert' as const,
+      rule: all(exists("$.items[*].steps[?@.state == 'failed']")),
+    },
+    {
+      id: 'step-cancelled',
+      name: 'a step cancelled',
+      color: '#475569',
+      icon: 'circle-slash' as const,
+      rule: all(exists("$.items[*].steps[?@.state == 'cancelled']")),
+    },
+  ],
+};
+
 export const measureDashboard: DemoScenarioInput['dashboard'] = {
   id: DEMO_DASHBOARD_ID,
   name: 'Acme platform (demo)',
@@ -136,5 +165,9 @@ export const measureDashboard: DemoScenarioInput['dashboard'] = {
     { id: MEASURE_REJECTED, kind: 'github', label: 'Legacy GitHub' },
     { id: MEASURE_AWS, kind: 'aws', label: 'Demo AWS' },
   ],
-  settings: { githubToken: MEASURE_GITHUB },
+  customStatusSets: [measureSet],
+  settings: {
+    githubToken: MEASURE_GITHUB,
+    statusSets: { github: MEASURE_SET_ID },
+  },
 };
