@@ -20,7 +20,7 @@ import type { SourceRule } from '@/domain/model/sourceRule';
 import { CommitInput } from '../fields';
 import { RuleEditor } from '../rules/RuleEditor';
 import { rawSamples, useRuleSamples } from '../rules/samples';
-import { KeysEditor } from './KeysEditor';
+import { ItemKeysEditor, KeysEditor } from './KeysEditor';
 
 /** What each source's raw data is, for the translation previews. */
 const RAW_NOUNS = {
@@ -98,7 +98,7 @@ export function CustomSourceEditor({
                 }}
               />
             </label>
-            <KeysEditor
+            <ItemKeysEditor
               title="Item keys"
               keys={rule.items.keys}
               samples={raw.items}

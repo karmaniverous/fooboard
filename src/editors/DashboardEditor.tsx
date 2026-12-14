@@ -69,6 +69,7 @@ export function DashboardEditor({
   samples = {},
   branchSamples = [],
   problems = [],
+  onDismiss,
 }: {
   dashboard: Dashboard;
   onChange: (dashboard: Dashboard) => void;
@@ -82,6 +83,8 @@ export function DashboardEditor({
   branchSamples?: readonly BranchSample[];
   /** The board's problems shown (the Sources tab lists its own). */
   problems?: readonly Problem[];
+  /** Dismiss a problem on this device (the Sources tab's kept-rule note). */
+  onDismiss?: (id: string) => void;
 }): React.JSX.Element {
   const [tab, setTab] = useState<EditorTab>(draft?.tab ?? 'General');
   // What the editor is opened on: the draft, then any item a tab opens
@@ -153,6 +156,7 @@ export function DashboardEditor({
                       (p) => p.target?.kind === 'source' || isWindowHint(p),
                     )}
                     onOpen={open}
+                    onDismiss={onDismiss}
                   />
                 </TabsContent>
                 <TabsContent value="Statuses">

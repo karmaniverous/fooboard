@@ -80,6 +80,32 @@ Only `value` changes from stage to stage: `^` + the pattern + `$`, where `*` (on
 
 Write every rule this way, with all six fields, so fooboard's editors show it as a branch pattern.
 
+### Statuses from job steps (only if the user asks)
+
+fooboard's built-in status sets read jobs. If the user wants cells to tell apart phases inside one job (deployed, then tested), write a status set of their own (in the dashboard's `customStatusSets`, chosen by id in `settings.statusSets`, e.g. `{ "github": "ci-phases" }`) whose rules test steps. Leave the source rules alone: the built-in GitHub source rule already gives each job (item) a `steps` list, each step with `name`, `state` (`failed`, `cancelled`, `running`, `queued`, `succeeded` or `skipped`, as a job's), `number`, `time`, `startedAt`, `completedAt` and `link`.
+
+- A queued job has no steps yet, and a running job lists its later steps `queued`, so a rule that tests a step that isn't there yet doesn't match: order the cell statuses from the job's state down to its steps. Steps never count as items: counting and item rules see jobs.
+- Test a step by path with an `exists` check, for example `$.items[?@.name == 'ci / Deploy'].steps[?@.name == 'Test' && @.state == 'failed']`. A filter can hold another, so "the deploy job or any of its steps failed" is `$.items[?@.name == 'ci / Deploy' && (@.state == 'failed' || @.steps[?@.state == 'failed'])]`.
+- A descendant (`..`) or wildcard path reaches steps too: `$..state` finds every step's state as well as every job's. Name the job and the step instead.
+- GitHub reports a job that timed out as `cancelled` (its hung step `cancelled`, later ones `skipped`), so a timeout reads as a cancel. A failed cleanup step (`Post …`) fails its job.
+- A source rule's item key may itself hold nested items, `{ "name": "steps", "items": { "path": "$.steps[*]", "keys": [ … ] } }`, one level deep; only a user who customises the source rule needs this, and the built-in already has `steps`.
+
+A worked set, for a reusable `ci` workflow whose check jobs (`ci / Detect`, `ci / Scan`, `ci / Package Checks`, `ci / Service Checks`, `ci / Docs`) run before `ci / Deploy`, which deploys (steps `Superseded check` to `Post-deploy`) and then tests (`AWS environment (deploy role)`, `Await service`, `Test`): the set counts every job that isn't skipped, plus `ci / Deploy`; a row group's item rule `ci / *` keeps only `ci` jobs. Its cell statuses in order, each with its colour and summary status (fooboard's presets' `failing`, `running`, `cancelled` and `ok`):
+
+1. _Checks Failed_ `#892122`, failing: a check job failed.
+2. _Cancelled_ `#475569`, cancelled: a check job or `ci / Deploy` cancelled (a timeout too), a step of `ci / Deploy` cancelled, or its `Superseded check` failed (a superseded re-run fails there on purpose, and so does a failed lookup of the branch head).
+3. _Deploy Failed_ `#cc3336`, failing: `ci / Deploy` or a step of it failed, and no test step has started (running, succeeded, failed or cancelled).
+4. _Tests Failed_ `#e97871`, failing: the same, after a test step started (a failed `Post …` step after `Test` succeeded reads here at once).
+5. _Testing_ `#18692e`, running: a test step started, and `Test` is absent, queued or running, or skipped while `ci / Deploy` still runs (a cancel between test steps skips the rest without cancelling a step).
+6. _Deploying_ `#026565`, running: `ci / Deploy` running and `Post-deploy` not yet succeeded.
+7. _Checking_ `#29579a`, running: a check job queued or running.
+8. _Tested_ `#479b57`, ok: `Test` succeeded.
+9. _Tests Skipped_ `#479b57`, ok: `Test` skipped, the `Deploy` step succeeded and `ci / Deploy` not running.
+10. _Deployed_ `#009a9a`, running: `Post-deploy` succeeded.
+11. _Deploy Skipped_ `#009a9a`, ok: `ci / Deploy` skipped, or its `Deploy` step skipped.
+12. _Checked_ `#5286d3`, running: every check job succeeded or skipped, and `ci / Package Checks` succeeded.
+13. _Queued_ `#e2e8f0`, outlined, running: anything else.
+
 ### What JSON Schema can't say
 
 - Write every id with letters, digits and hyphens only, short and readable (`api-core`, `prod`, `acme-platform`): a dashboard's id becomes its address (`/d/<id>`), where a dot, slash or space would break the link. Row ids are unique within the dashboard, and so are stage ids, row group ids, column group ids and credential ids.

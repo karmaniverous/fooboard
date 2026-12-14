@@ -126,7 +126,7 @@ export function ImportForm({
       )}
       <SecretQuestions form={form} />
       {form.error && (
-        <p role="alert" className="text-sm text-status-failure">
+        <p role="alert" className="text-sm text-destructive">
           {form.error}
         </p>
       )}

@@ -879,54 +879,138 @@
                 "keys": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "properties": {
-                      "name": {
-                        "type": "string",
-                        "minLength": 1
-                      },
-                      "translations": {
-                        "type": "array",
-                        "items": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "rule": {
-                                  "$ref": "#/$defs/Rule"
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "translations": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "rule": {
+                                      "$ref": "#/$defs/Rule"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "rule",
+                                    "value"
+                                  ]
                                 },
-                                "value": {
-                                  "type": "string"
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "rule": {
+                                      "$ref": "#/$defs/Rule"
+                                    },
+                                    "copy": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "rule",
+                                    "copy"
+                                  ]
                                 }
-                              },
-                              "required": [
-                                "rule",
-                                "value"
-                              ]
-                            },
-                            {
-                              "type": "object",
-                              "properties": {
-                                "rule": {
-                                  "$ref": "#/$defs/Rule"
-                                },
-                                "copy": {
-                                  "type": "string",
-                                  "minLength": 1
-                                }
-                              },
-                              "required": [
-                                "rule",
-                                "copy"
                               ]
                             }
-                          ]
-                        }
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "translations"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "keys": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "translations": {
+                                      "type": "array",
+                                      "items": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "rule": {
+                                                "$ref": "#/$defs/Rule"
+                                              },
+                                              "value": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "rule",
+                                              "value"
+                                            ]
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "rule": {
+                                                "$ref": "#/$defs/Rule"
+                                              },
+                                              "copy": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "required": [
+                                              "rule",
+                                              "copy"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "translations"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "keys"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "items"
+                        ]
                       }
-                    },
-                    "required": [
-                      "name",
-                      "translations"
                     ]
                   }
                 }
@@ -1038,54 +1122,138 @@
                 "keys": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "properties": {
-                      "name": {
-                        "type": "string",
-                        "minLength": 1
-                      },
-                      "translations": {
-                        "type": "array",
-                        "items": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "rule": {
-                                  "$ref": "#/$defs/Rule"
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "translations": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "rule": {
+                                      "$ref": "#/$defs/Rule"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "rule",
+                                    "value"
+                                  ]
                                 },
-                                "value": {
-                                  "type": "string"
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "rule": {
+                                      "$ref": "#/$defs/Rule"
+                                    },
+                                    "copy": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "rule",
+                                    "copy"
+                                  ]
                                 }
-                              },
-                              "required": [
-                                "rule",
-                                "value"
-                              ]
-                            },
-                            {
-                              "type": "object",
-                              "properties": {
-                                "rule": {
-                                  "$ref": "#/$defs/Rule"
-                                },
-                                "copy": {
-                                  "type": "string",
-                                  "minLength": 1
-                                }
-                              },
-                              "required": [
-                                "rule",
-                                "copy"
                               ]
                             }
-                          ]
-                        }
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "translations"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "keys": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "translations": {
+                                      "type": "array",
+                                      "items": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "rule": {
+                                                "$ref": "#/$defs/Rule"
+                                              },
+                                              "value": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "rule",
+                                              "value"
+                                            ]
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "rule": {
+                                                "$ref": "#/$defs/Rule"
+                                              },
+                                              "copy": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              }
+                                            },
+                                            "required": [
+                                              "rule",
+                                              "copy"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "translations"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "keys"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "items"
+                        ]
                       }
-                    },
-                    "required": [
-                      "name",
-                      "translations"
                     ]
                   }
                 }

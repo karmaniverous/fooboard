@@ -45,6 +45,21 @@ export type GithubJobConclusion =
   | 'startup_failure'
   | null;
 
+/** One step of a GitHub Actions job (0.4.0, Decisions 114 and 123): its
+ * status and conclusion mapped as a job's are. */
+export interface GithubWorkflowStep {
+  name: string;
+  /** 1-based, in the job's order (post steps numbered after the rest). */
+  number: number;
+  status: GithubJobStatus;
+  conclusion: GithubJobConclusion;
+  startedAt: string | null;
+  completedAt: string | null;
+  /** The job's page anchored to the step; empty when the job has no
+   * page (Decision 129.4). */
+  htmlUrl: string;
+}
+
 /** The job-level fields derivation needs from a GitHub Actions job. */
 export interface GithubWorkflowJob {
   id: number;
@@ -58,6 +73,8 @@ export interface GithubWorkflowJob {
   startedAt: string | null;
   completedAt: string | null;
   htmlUrl: string;
+  /** Its steps, in order; none while it is queued. */
+  steps: GithubWorkflowStep[];
 }
 
 /** One run with all of its jobs (any attempt), as derivation needs them. */

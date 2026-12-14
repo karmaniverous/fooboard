@@ -81,7 +81,10 @@ body,
     --accent-foreground: #171717;
     --popover: #ffffff;
     --popover-foreground: #0a0a0a;
-    --destructive: #ef4444;
+    /* Destructive: alert and error text, so at least 4.5:1 on the
+       background, muted, popover and chrome surfaces in both modes, with
+       white button text at 4.5:1 on the light one (#62; theme.test.ts). */
+    --destructive: #b91c1c;
     --ring: #171717;
 
     /* App header and footer; a pressed toggle (summary filter, density). */

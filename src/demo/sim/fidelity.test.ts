@@ -3,7 +3,8 @@
  * shipped and measurement scenarios give parses with the readers' own
  * schemas (GitHub) and through the AWS SDK's own parser (Amplify), at
  * the opening and later, across every repo, run, compare, region and
- * app, so the demo can't drift from what the readers accept.
+ * app, so the demo can't drift from what the readers accept; a started
+ * job's answer carries its steps (0.4.0), in both scenarios.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -44,6 +45,7 @@ describe.each(scenarios)('%s', (_, scenario) => {
       );
       expect(repos.length).toBeGreaterThan(0);
       let parsed = 0;
+      let steps = 0;
       for (const repo of repos) {
         const branches = await get(
           `/repos/${repo.full_name}/branches?per_page=100&page=1`,
@@ -60,13 +62,21 @@ describe.each(scenarios)('%s', (_, scenario) => {
           ).body,
         );
         for (const run of runs.workflow_runs.slice(0, 10)) {
-          JobsResponseSchema.parse(
+          const { jobs } = JobsResponseSchema.parse(
             (
               await get(
                 `/repos/${repo.full_name}/actions/runs/${String(run.id)}/attempts/1/jobs?per_page=100&page=1`,
               )
             ).body,
           );
+          // A running or successful job ran steps; a queued one has none.
+          const ran = jobs.filter(
+            (j) => j.status === 'in_progress' || j.conclusion === 'success',
+          );
+          expect(ran.filter((j) => j.steps.length === 0)).toEqual([]);
+          const queued = jobs.filter((j) => j.status === 'queued');
+          expect(queued.filter((j) => j.steps.length > 0)).toEqual([]);
+          steps += jobs.reduce((n, j) => n + j.steps.length, 0);
           parsed += 1;
         }
         for (const head of names.slice(1))
@@ -79,6 +89,7 @@ describe.each(scenarios)('%s', (_, scenario) => {
           );
       }
       expect(parsed).toBeGreaterThan(0);
+      expect(steps).toBeGreaterThan(0);
     },
   );
 

@@ -254,6 +254,7 @@ export function DashboardView({
                 samples={ruleSamples(dashboard.rows, model.cells)}
                 branchSamples={model.amplifyBranches}
                 problems={problems.shown}
+                onDismiss={problems.dismiss}
               />
             </BoardActionPanel>
             <BoardActionPanel

@@ -3,7 +3,11 @@
  * form segment by segment, filters included: `$.state` names record key
  * `state`; `$.items[?search(@.name, 'x')].state` names item keys `name`
  * and `state` (relative paths in a filter are item paths; absolute ones
- * record paths). A path that goes on inside a key (`$.state.x`) says so,
+ * start at `$`, the record, or the item in an item rule). An item key
+ * the caller names as nested (a job's `steps`) holds a list whose
+ * elements have keys of their own:
+ * `$.items[*].steps[?@.state == 'failed']` names nested key `steps.state`.
+ * A path that goes on inside a key (`$.state.x`) says so,
  * for the caller to judge against how the key is made. What can't be
  * decided is listed as unchecked, not guessed: anything under `_raw`,
  * wildcards and descendant segments past the known keys. Pure.
@@ -28,9 +32,20 @@ const {
 /** Selectors that step into an array's elements. */
 const ELEMENTS: readonly number[] = [FILTER, INDEX, SLICE, WILDCARD];
 
+/** Where `$` is when a rule runs: a record, or (item rules) an item. */
+export type PathScope = 'record' | 'item';
+
 export interface NamedKey {
-  scope: 'record' | 'item';
+  /** `nested`: a nested item key's own key, named after both
+   * (`steps.state`). */
+  scope: PathScope | 'nested';
   name: string;
+}
+
+/** Where a walk is: its scope, and the nested key it is inside. */
+interface At {
+  scope: NamedKey['scope'];
+  parent?: string;
 }
 
 export interface PathRefs {
@@ -78,11 +93,27 @@ function queries(node: unknown): { relative: boolean; segments: unknown[] }[] {
   return astChildren(node).flatMap(queries);
 }
 
-function walk(
-  segments: readonly unknown[],
-  scope: NamedKey['scope'],
-  refs: PathRefs,
-): void {
+/** The scope inside list key `head` at `at`: a record's items, or an
+ * item's nested key; `undefined` for a key that holds no list. */
+function inner(head: string, at: At, { nested }: Walk): At | undefined {
+  if (at.scope === 'record')
+    return head === RECORD_KEYS.items ? { scope: 'item' } : undefined;
+  if (at.scope === 'item' && nested.has(head))
+    return { scope: 'nested', parent: head };
+  return undefined;
+}
+
+/** What a walk collects into, and what holds throughout it. */
+interface Walk {
+  refs: PathRefs;
+  /** The item keys that hold nested items. */
+  nested: ReadonlySet<string>;
+  /** Where `$` is: an absolute query in a filter starts here too. */
+  root: PathScope;
+}
+
+function walk(segments: readonly unknown[], at: At, w: Walk): void {
+  const { refs } = w;
   const [first, second, ...rest] = segments;
   if (first === undefined) return;
   const head = nameOf(first);
@@ -90,15 +121,19 @@ function walk(
     refs.unchecked.push(why(first));
     return;
   }
-  if (scope === 'record' && head === RECORD_KEYS.raw) {
+  if (at.scope === 'record' && head === RECORD_KEYS.raw) {
     if (second !== undefined)
       refs.unchecked.push(`a path under ${RECORD_KEYS.raw}`);
     return;
   }
-  const key = { scope, name: head };
+  const key: NamedKey = {
+    scope: at.scope,
+    name: at.parent === undefined ? head : `${at.parent}.${head}`,
+  };
   refs.keys.push(key);
   if (second === undefined) return;
-  if (scope === 'item' || head !== RECORD_KEYS.items) {
+  const within = inner(head, at, w);
+  if (!within) {
     refs.inside.push(key);
     return;
   }
@@ -109,19 +144,21 @@ function walk(
   }
   if (step.kind === FILTER)
     for (const q of queries(step.expression))
-      walk(q.segments, q.relative ? 'item' : 'record', refs);
-  walk(rest, 'item', refs);
+      walk(q.segments, q.relative ? within : { scope: w.root }, w);
+  walk(rest, within, w);
 }
 
 /** What `path` names when `$` is a record (or, for `scope` item, an
- * item); `undefined` for a path that doesn't parse. */
+ * item), where the item keys in `nested` hold nested items;
+ * `undefined` for a path that doesn't parse. */
 export function pathRefs(
   path: string,
-  scope: NamedKey['scope'],
+  scope: PathScope,
+  nested: ReadonlySet<string> = new Set(),
 ): PathRefs | undefined {
   const compiled = compilePath(path);
   if (!compiled.ok) return undefined;
   const refs: PathRefs = { keys: [], inside: [], unchecked: [] };
-  walk(compiled.query.segments, scope, refs);
+  walk(compiled.query.segments, { scope }, { refs, nested, root: scope });
   return refs;
 }

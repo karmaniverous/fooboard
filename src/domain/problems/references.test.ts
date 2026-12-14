@@ -123,7 +123,7 @@ describe('source rule problems', () => {
       ...base,
       customSourceRules: [mine],
       sourceRules: { github: 'mine', amplify: 'amplify' },
-    }).filter((p) => p.target?.kind === 'source');
+    }).filter((p) => p.target?.kind === 'source' && p.severity === 'problem');
     expect(problems.map((p) => p.message)).toEqual([
       expect.stringMatching(/^Mine source rule: key bad copies \$\.run\[: /),
       expect.stringMatching(/^Mine source rule: items path \$\.jobs\[: /),

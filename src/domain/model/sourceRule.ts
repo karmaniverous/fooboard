@@ -2,7 +2,8 @@
  * Source rules (spec.md A§4.3.7): one per source, turning a source's raw
  * data into records. Each key is an ordered list of translations (the
  * first whose rule matches gives the value, or copies one from a path; a
- * translation with no checks is a catch-all). A source rule may say where
+ * translation with no checks is a catch-all); an item key may instead be
+ * a nested list, translated per element (0.4.0, Decision 114). A source rule may say where
  * the raw data's items are and how to translate each, which records to
  * keep and which key orders records. What a row reads (runs per repo,
  * jobs per branch, which branches) is a setting, not part of the rule
@@ -30,6 +31,23 @@ const KeySchema = z.object({
 });
 export type KeyDef = z.infer<typeof KeySchema>;
 
+/** A nested item key (0.4.0, Decision 114): a list inside each item (a
+ * GitHub job's steps), translated per element by its own plain keys.
+ * Nesting is one level. */
+const NestedKeySchema = z.object({
+  name: z.string().min(1),
+  items: z.object({ path: z.string().min(1), keys: z.array(KeySchema) }),
+});
+export type NestedKeyDef = z.infer<typeof NestedKeySchema>;
+
+/** An item key: translated, or nested items (data model v9, D2). */
+const ItemKeySchema = z.union([KeySchema, NestedKeySchema]);
+export type ItemKeyDef = z.infer<typeof ItemKeySchema>;
+
+/** Is `key` a nested item key? */
+export const isNestedKey = (key: ItemKeyDef): key is NestedKeyDef =>
+  'items' in key;
+
 /** Why a source rule may not say what to read since data model v9. */
 export const READER_MOVED =
   'reader options are settings since data model v9 (runsPerRepo, skipPullRequests, jobsPerBranch, branchRule)';
@@ -40,7 +58,7 @@ const base = {
   keys: z.array(KeySchema),
   /** Where the raw data's items are, and their keys. */
   items: z
-    .object({ path: z.string().min(1), keys: z.array(KeySchema) })
+    .object({ path: z.string().min(1), keys: z.array(ItemKeySchema) })
     .optional(),
   /** Records failing this are dropped before placement. */
   keep: RuleSchema.default(always),

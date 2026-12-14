@@ -3,7 +3,8 @@
  * picks up fixes in new releases. GitHub: a record per workflow run (its
  * latest attempt's jobs as items); Amplify: a record per job. Both give
  * items (GitHub) or records (Amplify) a conformed `state`: failed,
- * cancelled, running, queued, succeeded or (GitHub) skipped.
+ * cancelled, running, queued, succeeded or (GitHub) skipped; each GitHub
+ * job carries its steps as nested items with the same `state`.
  *
  * @module
  */
@@ -20,6 +21,7 @@ import {
   type SourceRule,
   type SourceRuleOf,
   SourceRuleSchema,
+  type Translation,
 } from './sourceRule';
 
 /** The built-in source rule each source uses unless a dashboard chooses
@@ -38,6 +40,33 @@ export const BUILTIN_ORDER_KEYS = {
 /** A built-in rule, its literals checked against the schema. */
 const builtin = (rule: z.input<typeof SourceRuleSchema>): SourceRule =>
   SourceRuleSchema.parse(rule);
+
+/** A GitHub job's or step's conformed `state`, from its status and
+ * conclusion (a step's are mapped as its job's). */
+const GITHUB_STATE: Translation[] = [
+  give(
+    STATES.failed,
+    all(is('$.conclusion', '{failure,timed_out,startup_failure}')),
+  ),
+  give(STATES.cancelled, all(is('$.conclusion', 'cancelled'))),
+  give(
+    STATES.running,
+    all(is('$.status', 'in_progress'), not(exists('$.conclusion'))),
+  ),
+  give(
+    STATES.queued,
+    any(
+      is('$.status', '{queued,waiting,pending,requested}'),
+      is('$.conclusion', 'action_required'),
+    ),
+  ),
+  give(STATES.succeeded, all(is('$.conclusion', 'success'))),
+  give(STATES.skipped, all(is('$.conclusion', '{skipped,neutral,stale}'))),
+  give(''),
+];
+
+/** Where a raw GitHub job's steps are (0.4.0, Decision 114). */
+const GITHUB_STEPS_PATH = '$.steps[*]';
 
 const github = builtin({
   id: DEFAULT_SOURCE_RULE_IDS.github,
@@ -66,38 +95,40 @@ const github = builtin({
     path: '$.jobs[*]',
     keys: [
       { name: BUILTIN_KEYS.name, translations: [copy('$.name')] },
-      {
-        name: BUILTIN_KEYS.state,
-        translations: [
-          give(
-            STATES.failed,
-            all(is('$.conclusion', '{failure,timed_out,startup_failure}')),
-          ),
-          give(STATES.cancelled, all(is('$.conclusion', 'cancelled'))),
-          give(
-            STATES.running,
-            all(is('$.status', 'in_progress'), not(exists('$.conclusion'))),
-          ),
-          give(
-            STATES.queued,
-            any(
-              is('$.status', '{queued,waiting,pending,requested}'),
-              is('$.conclusion', 'action_required'),
-            ),
-          ),
-          give(STATES.succeeded, all(is('$.conclusion', 'success'))),
-          give(
-            STATES.skipped,
-            all(is('$.conclusion', '{skipped,neutral,stale}')),
-          ),
-          give(''),
-        ],
-      },
+      { name: BUILTIN_KEYS.state, translations: GITHUB_STATE },
       {
         name: RESERVED_KEYS.time,
         translations: [copy('$.completedAt'), copy('$.startedAt'), give('')],
       },
       { name: RESERVED_KEYS.link, translations: [copy('$.htmlUrl')] },
+      {
+        name: BUILTIN_KEYS.steps,
+        items: {
+          path: GITHUB_STEPS_PATH,
+          keys: [
+            { name: BUILTIN_KEYS.name, translations: [copy('$.name')] },
+            { name: BUILTIN_KEYS.state, translations: GITHUB_STATE },
+            { name: BUILTIN_KEYS.number, translations: [copy('$.number')] },
+            {
+              name: RESERVED_KEYS.time,
+              translations: [
+                copy('$.completedAt'),
+                copy('$.startedAt'),
+                give(''),
+              ],
+            },
+            {
+              name: BUILTIN_KEYS.startedAt,
+              translations: [copy('$.startedAt'), give('')],
+            },
+            {
+              name: BUILTIN_KEYS.completedAt,
+              translations: [copy('$.completedAt'), give('')],
+            },
+            { name: RESERVED_KEYS.link, translations: [copy('$.htmlUrl')] },
+          ],
+        },
+      },
     ],
   },
   order: BUILTIN_ORDER_KEYS.github,

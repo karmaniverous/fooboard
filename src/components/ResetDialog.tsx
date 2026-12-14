@@ -51,7 +51,7 @@ export function ResetDialog({
           your tokens or keys at GitHub or AWS.
         </AlertDialogDescription>
         {error && (
-          <p role="alert" className="text-sm text-status-failure">
+          <p role="alert" className="text-sm text-destructive">
             Not reset: {error}
           </p>
         )}

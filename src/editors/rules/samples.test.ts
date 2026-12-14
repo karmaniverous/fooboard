@@ -1,6 +1,7 @@
 /**
  * Tests for rule samples: the field picker's paths (record keys, item
- * keys, `_raw` leaves; item scope) and the board's records per source.
+ * keys, a nested key's own keys, `_raw` leaves; item scope) and the
+ * board's records per source.
  *
  * @module
  */
@@ -43,6 +44,40 @@ describe('samplePaths', () => {
 
   it('offers item keys at item scope', () => {
     expect(samplePaths([record], 'item')).toEqual(['$.name', '$.state']);
+  });
+});
+
+describe('samplePaths over steps', () => {
+  const withSteps = {
+    items: [
+      {
+        name: 'ci / Deploy',
+        steps: [
+          { name: 'Test', state: 'failed' },
+          { name: 'Deploy', link: 'x' },
+        ],
+      },
+    ],
+  };
+
+  it('offers each step key under the job and the step list itself', () => {
+    expect(samplePaths([withSteps])).toEqual([
+      '$.items[*].name',
+      '$.items[*].steps',
+      '$.items[*].steps[*].link',
+      '$.items[*].steps[*].name',
+      '$.items[*].steps[*].state',
+    ]);
+  });
+
+  it('offers step keys at item scope from the job', () => {
+    expect(samplePaths([withSteps], 'item')).toEqual([
+      '$.name',
+      '$.steps',
+      '$.steps[*].link',
+      '$.steps[*].name',
+      '$.steps[*].state',
+    ]);
   });
 });
 

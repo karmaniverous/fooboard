@@ -47,6 +47,19 @@ export const WorkflowRunsResponseSchema = z.object({
   workflow_runs: z.array(WorkflowRunSchema),
 });
 
+/** One step of a job, as the jobs response lists it (0.4.0, Decision 114).
+ * A step's `conclusion` is after `continue-on-error`, never its outcome
+ * (Decision 116). */
+const StepSchema = z.object({
+  name: z.string(),
+  number: z.number(),
+  status: z.string(),
+  conclusion: z.string().nullable(),
+  started_at: z.string().nullable().optional(),
+  completed_at: z.string().nullable().optional(),
+});
+export type Step = z.infer<typeof StepSchema>;
+
 /** One job within a workflow run attempt (spec.md 4.3.2-4.3.3). */
 const JobSchema = z.object({
   id: z.number(),
@@ -58,6 +71,8 @@ const JobSchema = z.object({
   completed_at: z.string().nullable().optional(),
   html_url: z.string().nullable(),
   run_attempt: z.number().optional(),
+  /** Its steps; a queued job has none, and an absent list means none. */
+  steps: z.array(StepSchema).default([]),
 });
 export type Job = z.infer<typeof JobSchema>;
 

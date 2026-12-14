@@ -33,8 +33,15 @@ import { savedFor } from '@/storage/savedBudgets';
 
 import { credentialProviders } from './credentialProviders';
 
-/** A new app version or data model discards the persisted cache. */
-const CACHE_BUSTER = `${__APP_VERSION__}+${String(CURRENT_SCHEMA_VERSION)}`;
+/** The shape of what the cache holds, apart from the data model: bumped
+ * when the readers keep more of a response, so a copy read without it
+ * is dropped at once rather than at the next release (2: jobs carry
+ * their steps, 0.4.0, Decision 132.4). */
+const CACHE_SHAPE = 2;
+
+/** A new app version, data model or cache shape discards the persisted
+ * cache. */
+const CACHE_BUSTER = `${__APP_VERSION__}+${String(CURRENT_SCHEMA_VERSION)}.${String(CACHE_SHAPE)}`;
 
 /** The app's environment, and when its persisted cache is restored. */
 export interface AppQueryEnv extends QueryEnv {
