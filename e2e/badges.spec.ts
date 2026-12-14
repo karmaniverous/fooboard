@@ -3,9 +3,9 @@
  * [D3]; Decision 131.5): *notifications* / *Staging* shows its
  * status-set badge (*cache miss*, from a marker step) beside its
  * built-in *behind* badge, the chip not focusable and its name in the
- * cell's; the legend's
- * *Badges* section lists the built-in badges and the set's; the Statuses
- * editor adds, edits, orders and deletes a set's badges.
+ * cell's; the legend's *Badges* section lists the built-in badges and
+ * the set's; the Statuses editor adds, edits, orders and deletes a
+ * set's badges.
  *
  * @module
  */
