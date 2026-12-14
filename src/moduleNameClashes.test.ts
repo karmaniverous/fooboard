@@ -1,15 +1,17 @@
 /**
- * Tests that no two of the repo's modules can be reached by one import
- * on a case-insensitive file system (Windows; macOS by default), where
- * `./BadgeStrip` once reached `badgeStrip.ts` instead of
- * `BadgeStrip.tsx`: the scan finds such a pair (by case or by extension
- * alone), leaves apart names that only share a prefix or sit in other
- * directories, and finds none in `src`, `vite`, `scripts`, `e2e` or the
- * root's config files.
+ * Tests that no two of the repo's modules stand in for one another: no
+ * two in one directory share a name, less their extensions and ignoring
+ * case, and no module shares one with a directory beside it. On Windows
+ * (and macOS by default) `badgeStrip.ts` once took the place of
+ * `BadgeStrip.tsx`. The scan finds such pairs (by case, by extension, a
+ * declaration file, a directory), leaves apart names that only share a
+ * prefix or sit in other directories, and finds none among the files git
+ * would commit (tracked, or untracked and not ignored), so a local
+ * ignored file can't fail it.
  *
  * @module
  */
-import { readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -19,24 +21,16 @@ import { moduleNameClashes } from './test/moduleNameClashes';
 /** The repo's root. */
 const ROOT = path.resolve(import.meta.dirname, '..');
 
-/** The directories whose modules import one another, read recursively. */
-const MODULE_DIRS = ['src', 'vite', 'scripts', 'e2e'];
-
-/** Every file under `dir`, as a forward-slash path from the root. */
-const filesUnder = (dir: string): string[] =>
-  readdirSync(path.join(ROOT, dir), { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) =>
-      path
-        .relative(ROOT, path.join(entry.parentPath, entry.name))
-        .replaceAll('\\', '/'),
-    );
-
-/** The root's own files (its config modules). */
-const rootFiles = (): string[] =>
-  readdirSync(ROOT, { withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => entry.name);
+/** The files git would commit: tracked, or untracked and not ignored, as
+ * forward-slash paths from the root. */
+const committableFiles = (): string[] =>
+  execFileSync(
+    'git',
+    ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+    { cwd: ROOT, encoding: 'utf8' },
+  )
+    .split('\0')
+    .filter((file) => file !== '');
 
 describe('the module name clash scan', () => {
   it('finds names that differ only in case and extension', () => {
@@ -87,6 +81,12 @@ describe('the module name clash scan', () => {
     ]);
   });
 
+  it('finds a module beside a directory of the same name', () => {
+    expect(
+      moduleNameClashes(['a/Cell.ts', 'a/cell/index.ts', 'a/cell/view.ts']),
+    ).toEqual([['a/Cell.ts', 'a/cell/']]);
+  });
+
   it('leaves apart other directories, shared prefixes and non-modules', () => {
     expect(
       moduleNameClashes([
@@ -103,8 +103,6 @@ describe('the module name clash scan', () => {
 
 describe("the repo's modules", () => {
   it('never share an import name on a case-insensitive file system', () => {
-    expect(
-      moduleNameClashes([...MODULE_DIRS.flatMap(filesUnder), ...rootFiles()]),
-    ).toEqual([]);
+    expect(moduleNameClashes(committableFiles())).toEqual([]);
   });
 });

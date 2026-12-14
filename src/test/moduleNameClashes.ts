@@ -20,7 +20,7 @@
  */
 import path from 'node:path';
 
-import { group } from 'radash';
+import { group, unique } from 'radash';
 
 /** Declaration extensions, each one extension of two parts: TypeScript's
  * `include` expansion ranks them below `.ts`, `.mts` and `.cts`. */
@@ -64,13 +64,33 @@ const specifierKey = (file: string): string | undefined => {
 const byCodeUnit = (a: string, b: string): number =>
   a < b ? -1 : a > b ? 1 : 0;
 
+/** Every directory holding one of `files`, without its trailing slash. */
+const directoriesOf = (files: readonly string[]): string[] =>
+  unique(
+    files.flatMap((file) =>
+      file
+        .split('/')
+        .slice(0, -1)
+        .map((_, i, parts) => parts.slice(0, i + 1).join('/')),
+    ),
+  );
+
 /** Each group of `files` (forward-slash paths) whose modules stand in for
- * one another, each group in path order, the groups by their first path. */
+ * one another, each group in path order, the groups by their first path.
+ * The directories holding them count too, listed with a trailing slash:
+ * `./cell` tries `cell.ts` before `cell/index.ts`, so `Cell.ts` beside
+ * `cell/` stands in for it on a case-insensitive file system. */
 export function moduleNameClashes(files: readonly string[]): string[][] {
-  const keyed = files.flatMap((file) => {
-    const key = specifierKey(file);
-    return key === undefined ? [] : [{ file, key }];
-  });
+  const keyed = [
+    ...files.flatMap((file) => {
+      const key = specifierKey(file);
+      return key === undefined ? [] : [{ file, key }];
+    }),
+    ...directoriesOf(files).map((dir) => ({
+      file: `${dir}/`,
+      key: dir.toLowerCase(),
+    })),
+  ];
   return Object.values(group(keyed, ({ key }) => key))
     .flatMap((members) =>
       members && members.length > 1
