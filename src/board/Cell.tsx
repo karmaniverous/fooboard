@@ -24,7 +24,7 @@ import { ExternalLink } from '@/components/ExternalLink';
 import type { BoardCell } from '@/engine';
 import { cn } from '@/lib/utils';
 
-import { CHIP_CLASS } from './badgeChipStyle';
+import { BUILTIN_BADGE_CLASS, CHIP_CLASS } from './badgeChipStyle';
 import { BadgeStrip } from './BadgeStrip';
 import { CELL_CONTROL } from './cellBox';
 import { CellCover } from './CellCover';
@@ -162,9 +162,7 @@ export function Cell({
         // measures; size, padding and border from `BADGE_STYLE`.
         CHIP_CLASS,
         'pointer-events-auto no-underline',
-        badge.kind === 'behind'
-          ? 'border-badge-behind bg-badge-behind text-badge-behind-text'
-          : 'border-badge-diverged bg-badge-diverged text-badge-diverged-text',
+        BUILTIN_BADGE_CLASS[badge.kind],
       )}
       style={BADGE_STYLE}
     >

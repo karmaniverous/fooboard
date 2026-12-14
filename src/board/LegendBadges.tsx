@@ -9,7 +9,7 @@ import type { StatusSet } from '@/domain/config/statusSets';
 import { cn } from '@/lib/utils';
 
 import { BadgeChip } from './BadgeChip';
-import { CHIP_CLASS } from './badgeChipStyle';
+import { BUILTIN_BADGE_CLASS, CHIP_CLASS } from './badgeChipStyle';
 import { BADGE_STYLE } from './gridStyles';
 
 /** The built-in badges, with a sample count and what they say. */
@@ -17,14 +17,13 @@ const BUILTIN = [
   {
     name: 'behind',
     sample: '2',
-    className: 'border-badge-behind bg-badge-behind text-badge-behind-text',
+    className: BUILTIN_BADGE_CLASS.behind,
     says: 'commits its source has that it lacks',
   },
   {
     name: 'diverged',
     sample: '2/1',
-    className:
-      'border-badge-diverged bg-badge-diverged text-badge-diverged-text',
+    className: BUILTIN_BADGE_CLASS.diverged,
     says: 'commits behind / ahead of its source',
   },
 ] as const;

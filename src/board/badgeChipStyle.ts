@@ -34,3 +34,9 @@ export const chipStyle = (fill: string): React.CSSProperties => {
     gap: `${String(BADGE_ICON_GAP_EM)}em`,
   };
 };
+
+/** The built-in badges' fill, border and text, by kind (spec.md §3). */
+export const BUILTIN_BADGE_CLASS = {
+  behind: 'border-badge-behind bg-badge-behind text-badge-behind-text',
+  diverged: 'border-badge-diverged bg-badge-diverged text-badge-diverged-text',
+} as const;
