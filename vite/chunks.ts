@@ -24,8 +24,8 @@ const VENDOR_CHUNKS: readonly [RegExp, string][] = [
   ],
 ];
 
-/** The vendor chunk module `id` goes in, if any (Rollup's
- * `manualChunks`). */
-export function manualChunks(id: string): string | undefined {
+/** The vendor chunk module `id` goes in, if any: the name of Rolldown's
+ * one `output.codeSplitting` group. */
+export function vendorChunk(id: string): string | undefined {
   return VENDOR_CHUNKS.find(([pattern]) => pattern.test(id))?.[1];
 }
