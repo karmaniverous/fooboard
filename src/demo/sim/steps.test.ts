@@ -110,6 +110,19 @@ describe('stepBodies', () => {
       ['Complete job', 'success'],
     ]);
     expect(ended(false)[1]).toEqual(['Cache restore warning', 'skipped']);
+    // Skipped by its `if:`, it never runs: completed at once, at the end
+    // of set-up, taking no time (the other steps share the job's).
+    const skipped = stepBodies(marked(false), 150, time);
+    expect(skipped.map((s) => [s.name, s.status, s.conclusion])).toEqual([
+      ['Set up job', 'completed', 'success'],
+      ['Cache restore warning', 'completed', 'skipped'],
+      ['Run deploy', 'in_progress', null],
+      ['Complete job', 'queued', null],
+    ]);
+    expect(skipped[1]).toMatchObject({
+      started_at: '133',
+      completed_at: '133',
+    });
     // A failing job still fails at its work step, after the marker.
     expect(
       stepBodies({ ...marked(true), conclusion: 'failure' }, 500, time).map(

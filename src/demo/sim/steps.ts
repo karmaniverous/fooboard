@@ -31,28 +31,38 @@ export const stepNames = (job: Pick<SimJob, 'name' | 'marker'>): string[] => [
   'Complete job',
 ];
 
-/** The planned spans of `job`'s steps `names` (it has started). */
+/** Where a marker step sits in `stepNames`: right after set-up. */
+const MARKER_AT = 1;
+
+/** The planned spans of `job`'s steps `names` (it has started). A
+ * marker step that doesn't run is skipped at the end of set-up, taking
+ * no time, as GitHub reports a step its `if:` skips; the other steps
+ * share the job's time. */
 function spans(
   job: SimJob & { startAt: number },
   names: readonly string[],
 ): Span[] {
-  const slice = (job.endAt - job.startAt) / names.length;
+  const skipped = job.marker && !job.marker.ran ? MARKER_AT : -1;
+  const shares = names.length - (skipped < 0 ? 0 : 1);
+  const slice = (job.endAt - job.startAt) / shares;
+  const at = (k: number) => Math.round(job.startAt + slice * k);
   const work = Math.max(0, names.length - 2);
   const ending =
     job.conclusion === 'failure' || job.conclusion === 'cancelled'
       ? job.conclusion
       : 'success';
-  return names.map((name, i) => ({
-    name,
-    startAt: Math.round(job.startAt + slice * i),
-    endAt: Math.round(job.startAt + slice * (i + 1)),
-    conclusion:
-      i === work
-        ? ending
-        : name === job.marker?.step && !job.marker.ran
-          ? 'skipped'
-          : 'success',
-  }));
+  return names.map((name, i) => {
+    // The shares before this step: a skipped marker takes none.
+    const k = skipped >= 0 && i > skipped ? i - 1 : i;
+    if (i === skipped)
+      return { name, startAt: at(k), endAt: at(k), conclusion: 'skipped' };
+    return {
+      name,
+      startAt: at(k),
+      endAt: at(k + 1),
+      conclusion: i === work ? ending : 'success',
+    };
+  });
 }
 
 /** `job`'s steps as the jobs response lists them at `t`; `time` writes a
