@@ -64,6 +64,9 @@ const specifierKey = (file: string): string | undefined => {
 const byCodeUnit = (a: string, b: string): number =>
   a < b ? -1 : a > b ? 1 : 0;
 
+/** The name an index module has, less its extension, ignoring case. */
+const INDEX = 'index';
+
 /** Every directory holding one of `files`, without its trailing slash. */
 const directoriesOf = (files: readonly string[]): string[] =>
   unique(
@@ -75,27 +78,49 @@ const directoriesOf = (files: readonly string[]): string[] =>
     ),
   );
 
+/** Every directory holding an index module, which `./name` resolves to
+ * when no module `name` stands in for it. */
+const indexDirectoriesOf = (files: readonly string[]): string[] =>
+  unique(
+    files.flatMap((file) => {
+      const extension = moduleExtension(file);
+      const name = path.posix.basename(file);
+      const dir = path.posix.dirname(file);
+      return extension !== undefined &&
+        name.slice(0, -extension.length).toLowerCase() === INDEX
+        ? [dir]
+        : [];
+    }),
+  );
+
 /** Each group of `files` (forward-slash paths) whose modules stand in for
  * one another, each group in path order, the groups by their first path.
- * The directories holding them count too, listed with a trailing slash:
- * `./cell` tries `cell.ts` before `cell/index.ts`, so `Cell.ts` beside
- * `cell/` stands in for it on a case-insensitive file system. */
+ * Directories, listed with a trailing slash, count two ways: one holding
+ * an index module stands in for a module of its name (`./cell` tries
+ * `cell.ts` before `cell/index.ts`, so `Cell.ts` beside `cell/` takes its
+ * place on a case-insensitive file system), and any two differing only in
+ * case become one directory there. */
 export function moduleNameClashes(files: readonly string[]): string[][] {
+  const asDirectory = (dir: string, kind: string) => ({
+    file: `${dir}/`,
+    key: `${kind}:${dir.toLowerCase()}`,
+  });
   const keyed = [
     ...files.flatMap((file) => {
       const key = specifierKey(file);
-      return key === undefined ? [] : [{ file, key }];
+      return key === undefined ? [] : [{ file, key: `module:${key}` }];
     }),
-    ...directoriesOf(files).map((dir) => ({
-      file: `${dir}/`,
-      key: dir.toLowerCase(),
-    })),
+    ...indexDirectoriesOf(files).map((dir) => asDirectory(dir, 'module')),
+    ...directoriesOf(files).map((dir) => asDirectory(dir, 'directory')),
   ];
-  return Object.values(group(keyed, ({ key }) => key))
-    .flatMap((members) =>
+  const groups = Object.values(group(keyed, ({ key }) => key)).flatMap(
+    (members) =>
       members && members.length > 1
         ? [members.map(({ file }) => file).sort(byCodeUnit)]
         : [],
-    )
-    .sort((a, b) => byCodeUnit(a[0] ?? '', b[0] ?? ''));
+  );
+  // Two index directories differing in case group both ways: list them once.
+  return unique(groups, (paths) => paths.join('\0')).sort((a, b) =>
+    byCodeUnit(a[0] ?? '', b[0] ?? ''),
+  );
 }

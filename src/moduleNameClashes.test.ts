@@ -102,6 +102,25 @@ describe('the module name clash scan', () => {
     );
   });
 
+  it('finds a directory whose index module differs in case', () => {
+    expect(moduleNameClashes(['a/Cell.ts', 'a/cell/Index.tsx'])).toEqual([
+      ['a/Cell.ts', 'a/cell/'],
+    ]);
+  });
+
+  it('leaves apart a module beside a directory with no index module', () => {
+    expect(moduleNameClashes(['a/rules.tsx', 'a/rules/view.ts'])).toEqual([]);
+  });
+
+  it('lists index directories differing only in case once, beside their modules', () => {
+    expect(
+      moduleNameClashes(['a/Board/index.ts', 'a/board/index.tsx']),
+    ).toEqual([
+      ['a/Board/', 'a/board/'],
+      ['a/Board/index.ts', 'a/board/index.tsx'],
+    ]);
+  });
+
   it('leaves apart other directories, shared prefixes and non-modules', () => {
     expect(
       moduleNameClashes([
