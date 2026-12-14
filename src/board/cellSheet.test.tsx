@@ -33,6 +33,8 @@ const cell: BoardCell = {
     commit: '0123456789abcdef0123456789abcdef01234567',
     message: 'Fix the deploy\n\nA long story, line after line.',
     document: { branch: 'dev' },
+    full: { branch: 'dev' },
+    badges: [],
   },
 };
 

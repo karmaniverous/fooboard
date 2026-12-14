@@ -5,7 +5,9 @@
  * counted is dropped); the last remaining record by the order key wins;
  * its status is the first cell status whose rule matches it with only its
  * counted items, else Unknown. Time and link come from the counted item
- * with the latest `time`, else the record. Pure.
+ * with the latest `time`, else the record. The placed record also keeps
+ * its full copy (every item), which status-set badges test (0.4.0,
+ * Decisions 118 and 126.1). Pure.
  *
  * @module
  */
@@ -43,6 +45,9 @@ export interface CellRules {
 export interface PlacedRecord {
   /** The record with only its counted items. */
   record: RecordDoc;
+  /** The same record with every item, each with its nested items: what
+   * status-set badges test (Decision 126.1). */
+  full: RecordDoc;
   /** The matched cell status; `undefined` is Unknown. */
   status: CellStatus | undefined;
   time: JSONValue;
@@ -111,7 +116,7 @@ export function placeCell(
   records: readonly RecordDoc[],
   rules: CellRules,
 ): PlacedRecord | undefined {
-  let best: RecordDoc | undefined;
+  let best: { kept: RecordDoc; full: RecordDoc } | undefined;
   for (const record of records) {
     if (orderOf(record, rules.order) === null) continue;
     if (!placed(record, rules)) continue;
@@ -119,14 +124,18 @@ export function placeCell(
     if (!kept) continue;
     if (
       !best ||
-      compareOrder(orderOf(kept, rules.order), orderOf(best, rules.order)) > 0
+      compareOrder(
+        orderOf(kept, rules.order),
+        orderOf(best.kept, rules.order),
+      ) > 0
     )
-      best = kept;
+      best = { kept, full: record };
   }
   if (!best) return undefined;
   return {
-    record: best,
-    status: classify(best, rules.set),
-    ...timeAndLink(best),
+    record: best.kept,
+    full: best.full,
+    status: classify(best.kept, rules.set),
+    ...timeAndLink(best.kept),
   };
 }

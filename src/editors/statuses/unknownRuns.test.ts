@@ -62,6 +62,8 @@ const unknownCell = (rowId: string, stageId: string): BoardCell => ({
     time: undefined,
     linkUrl: '',
     document: run,
+    full: run,
+    badges: [],
   },
 });
 

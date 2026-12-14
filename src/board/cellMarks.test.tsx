@@ -36,6 +36,8 @@ const cell = (extra: Partial<BoardCell> = {}): BoardCell => ({
     commit: 'abc1234',
     linkUrl: 'https://example.com/run',
     document: { branch: 'dev' },
+    full: { branch: 'dev' },
+    badges: [],
   },
   ...extra,
 });

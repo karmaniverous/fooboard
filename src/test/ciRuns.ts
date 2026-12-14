@@ -1,8 +1,8 @@
 /**
  * Runs of the 0.4.0 `ci` example's workflow for its tests: jobs and
  * `ci / Deploy`'s steps in given states, and the status the example's
- * set gives such a run over the built-in GitHub source rule (failing the
- * test on any translation problem). Synthetic: names are the fixture's.
+ * set gives such a run over the built-in GitHub source rule, with its
+ * badges (failing the test on any translation problem). Synthetic: names are the fixture's.
  *
  * @module
  */
@@ -14,10 +14,15 @@ import type {
   GithubWorkflowJob,
 } from '@/domain/derivation/types';
 import { builtinSourceFor } from '@/domain/model/builtinSources';
-import { type CellRules, placeCell } from '@/domain/model/cell';
+import {
+  type CellRules,
+  placeCell,
+  type PlacedRecord,
+} from '@/domain/model/cell';
 import { asJson } from '@/domain/model/json';
 import { translate } from '@/domain/model/translate';
 import { always } from '@/domain/rules/always';
+import { matchedBadges } from '@/domain/statuses/badges';
 
 import {
   CHECK_JOBS,
@@ -25,6 +30,8 @@ import {
   ciStatusSet,
   DEPLOY_JOB,
   DEPLOY_STEPS,
+  SCAN_JOB,
+  SCAN_MARKER_STEP,
 } from './ciExample';
 
 /** A job's or step's state, as GitHub reports it. */
@@ -39,21 +46,25 @@ export const SKIP: State = ['completed', 'skipped'];
 /** `ci / Deploy`'s steps in order. */
 const ORDER = Object.values(DEPLOY_STEPS);
 
+/** Step `number`, `name`, in `state`. */
+const step = (
+  name: string,
+  number: number,
+  [status, conclusion]: State,
+): GithubWorkflowJob['steps'][number] => ({
+  name,
+  number,
+  status,
+  conclusion,
+  startedAt: status === 'queued' ? null : '2026-12-13T00:01:00Z',
+  completedAt: status === 'completed' ? '2026-12-13T00:02:00Z' : null,
+  htmlUrl: `https://github.com/acme/api/actions/runs/1/job/9#step:${String(number)}:1`,
+});
+
 /** Steps for `states`, in `ORDER`; the rest queued (a running job lists
  * them before they run). */
 const steps = (...states: State[]): GithubWorkflowJob['steps'] =>
-  ORDER.map((name, i) => {
-    const [status, conclusion] = states[i] ?? Q;
-    return {
-      name,
-      number: i + 1,
-      status,
-      conclusion,
-      startedAt: status === 'queued' ? null : '2026-12-13T00:01:00Z',
-      completedAt: status === 'completed' ? '2026-12-13T00:02:00Z' : null,
-      htmlUrl: `https://github.com/acme/api/actions/runs/1/job/9#step:${String(i + 1)}:1`,
-    };
-  });
+  ORDER.map((name, i) => step(name, i + 1, states[i] ?? Q));
 
 let nextId = 1;
 export const job = (
@@ -92,8 +103,26 @@ const rules: CellRules = {
   order: builtinSourceFor('github').order,
 };
 
+/** `ci / Scan` succeeded, its marker step (`Secret scan warning`) in
+ * `marker`: succeeded when the scan didn't finish, skipped when it did. */
+export const scan = (marker: State): GithubWorkflowJob =>
+  job(SCAN_JOB, OK, [
+    step('Secret scan', 1, OK),
+    step(SCAN_MARKER_STEP, 2, marker),
+  ]);
+
 /** The example's status for a run of `jobs`; fails on any key problem. */
-export function statusOf(jobs: GithubWorkflowJob[]): string | undefined {
+export const statusOf = (jobs: GithubWorkflowJob[]): string | undefined =>
+  placedOf(jobs)?.status?.id;
+
+/** The example's badges on a run of `jobs`, by id, in the set's order. */
+export const badgesOf = (jobs: GithubWorkflowJob[]): string[] => {
+  const placed = placedOf(jobs);
+  return placed ? matchedBadges(ciStatusSet, placed.full).map((b) => b.id) : [];
+};
+
+/** The example's cell for a run of `jobs`; fails on any key problem. */
+function placedOf(jobs: GithubWorkflowJob[]): PlacedRecord | undefined {
   const raw = {
     run: {
       id: 1,
@@ -111,7 +140,7 @@ export function statusOf(jobs: GithubWorkflowJob[]): string | undefined {
     asJson(raw),
   );
   expect(problems).toEqual([]);
-  return placeCell([record], rules)?.status?.id;
+  return placeCell([record], rules);
 }
 
 /** Up to `Post-deploy`, every step succeeded. */
