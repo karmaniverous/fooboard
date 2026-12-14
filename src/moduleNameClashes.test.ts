@@ -12,6 +12,7 @@
  * @module
  */
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -21,16 +22,27 @@ import { moduleNameClashes } from './test/moduleNameClashes';
 /** The repo's root. */
 const ROOT = path.resolve(import.meta.dirname, '..');
 
-/** The files git would commit: tracked, or untracked and not ignored, as
+/** The files git would commit: tracked or untracked, not ignored, and on
+ * disk (a file deleted but not yet staged doesn't count), as
  * forward-slash paths from the root. */
-const committableFiles = (): string[] =>
-  execFileSync(
-    'git',
-    ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
-    { cwd: ROOT, encoding: 'utf8' },
-  )
+function committableFiles(): string[] {
+  let listed: string;
+  try {
+    listed = execFileSync(
+      'git',
+      ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+      { cwd: ROOT, encoding: 'utf8' },
+    );
+  } catch (err) {
+    throw new Error(
+      'the module name scan lists files with git: run it in a git checkout',
+      { cause: err },
+    );
+  }
+  return listed
     .split('\0')
-    .filter((file) => file !== '');
+    .filter((file) => file !== '' && existsSync(path.join(ROOT, file)));
+}
 
 describe('the module name clash scan', () => {
   it('finds names that differ only in case and extension', () => {
