@@ -37,7 +37,7 @@ function committableFiles(): string[] {
     );
   } catch (err) {
     throw new Error(
-      'the module name scan lists files with git: run it in a git checkout',
+      'listing files with `git ls-files` failed (see the cause): the module name scan needs git and a checkout it may read',
       { cause: err },
     );
   }
