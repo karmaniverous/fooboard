@@ -1,11 +1,20 @@
 /**
- * Finds module files that one import specifier could reach on a
- * case-insensitive file system (Windows, and macOS by default): two files
- * in one directory whose names, less a resolvable extension, differ at
- * most in case. TypeScript and Vite resolve an extensionless import by
- * trying extensions in order, so on such a system `./BadgeStrip` reaches
- * `badgeStrip.ts` before `BadgeStrip.tsx`, and the component is never
- * part of the program; on Linux, where CI runs, both resolve as written.
+ * Finds modules that stand in for one another: two files in one directory
+ * whose names, less a module extension, are the same or differ only in
+ * case. Two mechanisms make such a pair break:
+ *
+ * - Expanding a project's `include`, TypeScript skips a file when one of
+ *   the same name with a higher-priority extension is also matched
+ *   (`.ts` over `.tsx`). On Windows (and macOS by default) it compares the
+ *   names without case, so `badgeStrip.ts` dropped `BadgeStrip.tsx` from
+ *   the app's project there and ESLint's project service couldn't find it
+ *   (`src/tsconfigCase.test.ts` checks the projects themselves). A
+ *   same-case pair (`cell.ts`, `cell.tsx`) is dropped on Linux too.
+ * - TypeScript and Vite resolve an extensionless import by trying
+ *   extensions in order, so on such a system `./BadgeStrip` reached
+ *   `badgeStrip.ts`, and typecheck and build failed there.
+ *
+ * On Linux, where CI runs, a pair differing in case passes both.
  *
  * @module
  */
