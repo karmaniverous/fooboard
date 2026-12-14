@@ -16,7 +16,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/demo-dark.png" />
-  <img src="docs/screenshots/demo-light.png" alt="The fooboard demo board: rows of repos in Frontend and Services groups, columns of stages from the Alpha and Beta previews to Dev, Staging and Prod, each cell coloured by its latest deployment's status, some with behind or diverged badges, and the notifications row's cells with a manual-run badge." width="960" />
+  <img src="docs/screenshots/demo-light.png" alt="The fooboard demo board: rows of repos in Frontend and Services groups, columns of stages from the Alpha and Beta previews to Dev, Staging and Prod, each cell coloured by its latest deployment's status, some with behind or diverged badges, and cache-miss badges on some of the notifications row's cells." width="960" />
 </picture>
 
 fooboard shows the deployment state of every repo × stage at a glance, live at [fooboard.dev](https://fooboard.dev). Paste a GitHub token, pick your repos and a branch preset, and the board fills itself in from your GitHub Actions runs (and, if you use them, AWS Amplify builds). No workflow changes, no account, no server: it is a free, open-source, static web app, and nothing leaves your browser except the calls it makes directly to GitHub and AWS.
@@ -53,7 +53,7 @@ _Try the demo_ (on the home page, or the play button in the header) opens a boar
 
 The board is shaped like a real pipeline: a _Preview_ group (Alpha, Beta), then _Dev_, _Staging_ and _Prod_; a _Frontend_ group of Amplify apps, a _Services_ group of GitHub repos, and the _migrations_ and _infra_ rows on their own. Commits land on dev every few minutes and are promoted to the previews, staging and prod, so new runs keep arriving and **behind** badges come and go.
 
-Within the first ten minutes it shows every status, badge, empty state and unmapped run described below; _notifications_ reads with its own status set, which marks a run started by hand with a **manual run** [status-set badge](#rules), so at load its _Staging_ cell shows one beside a _behind_ badge; two minutes in, a new run starts on _accounts_ / _Prod_ whose jobs take a few seconds to load, so that cell shows the **refreshing** dot meanwhile. Every visit plays the same story from the moment you open it.
+Within the first ten minutes it shows every status, badge, empty state and unmapped run described below; _notifications_ reads with its own status set, which shows a **cache miss** [status-set badge](#rules) on a run whose _Cache restore warning_ marker step ran (its deploy job runs that step only when restoring its dependency cache failed), so at load its _Staging_ cell shows one beside a _behind_ badge; two minutes in, a new run starts on _accounts_ / _Prod_ whose jobs take a few seconds to load, so that cell shows the **refreshing** dot meanwhile. Every visit plays the same story from the moment you open it.
 
 You can change anything: the gears' popups, _Edit dashboard_ (the dashboard editor) and _Credentials_ all work. What you change lasts until you reload or leave the demo; nothing is saved, except zoom and density, which are saved on your device as for any board.
 
@@ -111,7 +111,7 @@ What you tell your assistant (repo, branch and app names) is between you and its
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/board-dark.png" />
-  <img src="docs/screenshots/board-light.png" alt="The demo board: statuses from Failed to Deployed, behind and diverged badges, manual-run status-set badges on the notifications row (one beside a behind badge), and empty cells (no app, needs credential, error, no records)." width="960" />
+  <img src="docs/screenshots/board-light.png" alt="The demo board: statuses from Failed to Deployed, behind and diverged badges, cache-miss status-set badges on the notifications row (one beside a behind badge), and empty cells (no app, needs credential, error, no records)." width="960" />
 </picture>
 
 Each **row** is a repo (or an Amplify app, or one deployable unit in a repo), and each **column** a stage (for the built-in presets, a branch or a pattern such as `release/*`). Each **cell** shows the newest record that its row's and its column's [rules](#rules) place there, as the first status in its **status set** whose rule the record matches. The built-in sets:
